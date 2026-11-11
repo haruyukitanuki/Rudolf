@@ -162,9 +162,8 @@ Rudolf uses two-part version number for all sections inside the wire-format for 
   major.minor
 ```
 
-#### Versioning for the Rudolf libraries
-```
-  specMajor.specMinor.libBuild
-```
+#### Versioning inside Rudolf libraries
+Libraries maintain their own versioning schema, whichever best applicable for the ecosystem it is built in.
 
-For example, Rudolf v1.1 would be v1.1.0 (for build 0) and v1.1.24 (for build 24).
+The Rudolf Specification version the library is using should be included inside the library metadata. For NPM, `package.json`, etc.
+
