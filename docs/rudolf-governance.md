@@ -43,7 +43,7 @@ It is the producer software's responsibility to maintain specification prescribe
 Refer to the Specification document for full details.
 
 ## Specification proposals
-All proposals to make changes to Rudolf's specification must be as specific and perfectionistic as possible.
+All proposals to make changes to Rudolf's specification must be as pragmatic and perfectionistic as possible.
 
 What this means is that you should not propose vague pointers such as "I want x value".
 
