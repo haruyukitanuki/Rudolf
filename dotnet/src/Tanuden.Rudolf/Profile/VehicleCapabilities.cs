@@ -16,10 +16,10 @@ public class VehicleCapabilities
   /// <summary>Brake-handle behaviour; null when unknown.</summary>
   public MasconBrakeType? MasconBrakeType;
 
-  /// <summary>Number of power notches (e.g. P1..P5 = 5); null when unknown.</summary>
+  /// <summary>Number of power notches (e.g. P1..P5 = 5); <c>0</c> means an unnotched power handle; null when unknown.</summary>
   public int? PowerNotches;
 
-  /// <summary>Number of service brake notches (e.g. B1..B7 = 7); null when unknown.</summary>
+  /// <summary>Number of service brake notches (e.g. B1..B7 = 7); <c>0</c> means an unnotched brake handle; null when unknown.</summary>
   public int? BrakeNotches;
 
   /// <summary>
@@ -28,7 +28,9 @@ public class VehicleCapabilities
   public int? EbNotch;
 
   /// <summary>
-  ///   Number of holding-brake (抑速) notches; <c>0</c> when the vehicle has none, null when unknown.
+  ///   Number of holding-brake (抑速) notches; <c>0</c> none, null unknown, <c>1</c> a single hold-brake
+  ///   position after N and before service brake notches start, values above <c>1</c> refer to negative
+  ///   power-notch values.
   /// </summary>
   public int? HoldingBrakeNotches;
 
@@ -37,4 +39,16 @@ public class VehicleCapabilities
 
   /// <summary>Air-compressor cut-out (stop) pressure in kPa; null when unknown.</summary>
   public double? CpStopPressure;
+
+  /// <summary>SAP emergency brake pressure in kPa; null when unknown.</summary>
+  public double? SapEbPressure;
+
+  /// <summary>Maximum SAP service brake pressure in kPa; null when unknown.</summary>
+  public double? SapMaxServicePressure;
+
+  /// <summary>CP pressure gauge minimum display bound in kPa for HMI rendering; null when unknown.</summary>
+  public double? CpGaugeMinPressure;
+
+  /// <summary>CP pressure gauge maximum display bound in kPa for HMI rendering; null when unknown.</summary>
+  public double? CpGaugeMaxPressure;
 }

@@ -5,10 +5,21 @@ namespace Tanuden.Rudolf.Sections;
 /// <summary>Driver-input state: handles, reverser, and automatic driving systems.</summary>
 public class Controllers
 {
-  /// <summary>Current power notch.</summary>
+  /// <summary>
+  ///  Current power notch. For unnotched handles (<c>powerNotches = 0</c>) this is an integer 0 to 100
+  ///  giving the percentage applied (0 released, 100 full application). Negative values represent manual
+  ///  hold-brake positions on trains that support them, defined by <c>holdingBrakeNotches</c>.
+  ///  See <see cref="Tanuden.Rudolf.Profile.VehicleCapabilities" />.
+  /// </summary>
   public int PowerNotch;
 
-  /// <summary>Current brake notch.</summary>
+  /// <summary>
+  ///  Current brake notch. For unnotched handles (<c>brakeNotches = 0</c>) this is an integer 0 to 100
+  ///  giving the percentage applied (0 released, 100 full application). When <c>holdingBrakeNotches = 1</c>,
+  ///  <c>brakeNotch = 1</c> is the hold brake and service brake notches start at 2; when
+  ///  <c>holdingBrakeNotches &gt; 1</c>, <c>brakeNotch = 1</c> is the first service brake notch.
+  ///  See <see cref="Tanuden.Rudolf.Profile.VehicleCapabilities" />.
+  /// </summary>
   public int BrakeNotch;
 
   /// <summary>Reverser position. See <see cref="Tanuden.Rudolf.Enums.Reverser" />.</summary>
