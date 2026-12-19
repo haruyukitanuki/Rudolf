@@ -983,7 +983,7 @@ Producers MUST set fields described as such; OPTIONAL fields use a `default beha
 
 Producers MUST throw an exception (or closest equivalent for the programming language used) when receiving an unknown command.
 
-> **`SetNotch` Emergency sentinel.** The reserved constant `EB = -999` (any `value <= -999`) requests Emergency regardless of `relative`. Prefer the constant over a bare literal; it is train-agnostic and supersedes the old hardcoded `-8`.
+> **`SetNotch` Emergency sentinel.** The reserved constant `EB = -999` (any `value <= -999`) requests Emergency regardless of `relative`.
 >
 > **Custom `SetButton` actions.** `VehicleAction` (§6.2) and `GameAction` (§6.3) are the spec vocabularies whose members serialize to the `action` string. Actions outside that vocabulary travel through the same string field via a separate custom-action method, and are unvalidated passthrough; a sim declares support with `capabilities['input.button.<action>']`.
 

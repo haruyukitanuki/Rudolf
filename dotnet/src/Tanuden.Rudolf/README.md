@@ -2,12 +2,6 @@
 
 C# type definitions for the **RUDOLF** (Railway Unified Display Object Link Format) wire schema.
 
-## Install
-
-```bash
-dotnet add package Tanuden.Rudolf
-```
-
 ## Use
 
 ```csharp
