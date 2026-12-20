@@ -213,7 +213,6 @@ Sent once on scenario load. Re-sent on vehicle change. Cacheable by `scenarioId`
       "powerNotches": 5,
       "brakeNotches": 8,
       "ebNotch": -8,
-      "holdingBrakeNotches": 0,
       "cpStartPressure": 750,
       "cpStopPressure": 880,
       "cpGaugeMinPressure": 0,
@@ -335,7 +334,6 @@ Static control-hardware description for the vehicle, distinct from the top-level
 - `powerNotches`: number of power notches (e.g. P1..P5 = 5); `0` means an unnotched power handle, `null` when unknown.
 - `brakeNotches`: number of service brake notches (e.g. B1..B7 = 7); `0` means an unnotched brake handle, `null` when unknown.
 - `ebNotch`: signed notch value representing EB in the SetNotch encoding (e.g. `-8`, NOT the sentinel); `null` when unknown.
-- `holdingBrakeNotches`: number of holding-brake (抑速) notches; `0` means none, `null` means unknown, `1` means a single hold-brake position after N and before service brake notches start, and values above `1` refer to negative power-notch values.
 - `cpStartPressure` / `cpStopPressure`: air-compressor cut-in / cut-out pressures, in kPa; `null` when unknown.
 - `cpGaugeMinPressure` / `cpGaugeMaxPressure`: minimum / maximum CP gauge pressure, in kPa, for rendering the CP pressure gauge on an HMI; each `null` when unknown.
 - `sapEbPressure` / `sapMaxServicePressure`: SAP emergency brake pressure / maximum SAP service brake pressure, in kPa; `0` is always the minimum, and no fixed pressure values are prescribed (`410` is illustrative only); `null` when unknown.
@@ -602,7 +600,7 @@ Per-bogie BC pressure and motor current live in `cars.list[...].bogies`; each fi
 
 ```jsonc
 {
-  "powerNotch": 2, // TC Pnotch/BVE Handles.PowerNotch; 0-100 percent when unnotched; negative = manual hold-brake position
+  "powerNotch": 2, // TC Pnotch/BVE Handles.PowerNotch; 0-100 percent when unnotched
   "brakeNotch": 0, // TC Bnotch/BVE Handles.BrakeNotch; 0-100 percent when unnotched
   "reverser": 1, // int: -1=Reverse, 0=Neutral, 1=Forward
   "ato": null, // { active: bool, notch: int | null } | null
@@ -612,8 +610,6 @@ Per-bogie BC pressure and motor current live in `cars.list[...].bogies`; each fi
 ```
 
 - An unnotched handle reports `powerNotch` or `brakeNotch` as an integer from `0` to `100` giving the percentage applied (`0` = released, `100` = full application).
-- When `holdingBrakeNotches = 1`, `brakeNotch = 1` means the hold brake is active and service brake notches start at `2`. When `holdingBrakeNotches > 1`, `brakeNotch = 1` means the first service brake notch because hold-brake positions use negative power-notch values.
-- Negative `powerNotch` values represent manual hold-brake positions on trains that support them; see `holdingBrakeNotches` (§4.3.4).
 - `ato` is non-null when an Automatic Train Operation system is engaged on the train. `notch` (optional) is the notch ATO is asserting.
 - `tasc` (定位置停止装置) is non-null when Train Automatic Stop Control is engaged for the upcoming stop. `active` is true when TASC is in control of brake assertion; `inching` is true when TASC is in its final low-speed alignment phase (small repeated adjustments to align with the platform stop marker). `notch` (optional) is the notch TASC is asserting.
 
@@ -969,9 +965,9 @@ All commands are discriminated by `command.kind`. The set:
 
 | Kind            | Payload                                           | Semantics                                                                                                                                                                                                                                                                     |
 | --------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SetNotch`      | `{ value: int, relative?: bool }`                 | Combined notch for one-handle vehicles. `relative` (default `false`) = absolute: `0` = N; positive values are power (`+1..+powerNotches` notched, `+1..+100` percent when `powerNotches = 0`); negative values are brake (`-1..-brakeNotches` notched, or percentages when `brakeNotches = 0`). With `holdingBrakeNotches = 1`, `-1` is reserved for the single hold-brake position and brake values shift after it (`-2` = B1 or 1%, up to `-101` = 100%). `relative: true` = signed delta in the same units. `SetNotch` ignores negative power-notch hold-brake positions (`holdingBrakeNotches > 1`); those remain exclusive to `SetPowerNotch`. Either way, `value <= -999` (sentinel `EB = -999`) is Emergency, train-agnostic, and supersedes the old hardcoded -8. Run native sim-specific function for one-handle vehicles if available, otherwise set power and brake separately, using only positive or zero positions. |
-| `SetPowerNotch` | `{ value: int }`                                  | Power handle position (int) for two-handle vehicles: positive = power notches, 0 = cut power, negative = manual hold-brake positions (e.g., TRAIN CREW 抑速; see `holdingBrakeNotches`). When `powerNotches = 0`, `value` is an integer from 0 to 100 giving the requested percentage applied. |
-| `SetBrakeNotch` | `{ value: int }`                                  | Brake handle position (int) for two-handle vehicles: positive = brake notches, 0 = release brakes, negative = sim-specific. When `brakeNotches = 0`, `value` is an integer from 0 to 100 giving the requested percentage applied. When `holdingBrakeNotches = 1`, `1` means the same as `brakeNotch = 1` in §5.5: the hold brake is active and service brake notches start at `2`. |
+| `SetNotch`      | `{ value: int, relative?: bool }`                 | Combined notch for one-handle vehicles. `relative` (default `false`) = absolute: `0` = N; positive values are power (`+1..+powerNotches` notched, `+1..+100` percent when `powerNotches = 0`); negative values are brake (`-1..-brakeNotches` notched, or percentages when `brakeNotches = 0`). `relative: true` = signed delta in the same units. Either way, `value <= -999` (sentinel `EB = -999`) is Emergency, train-agnostic, and supersedes the old hardcoded -8. Run native sim-specific function for one-handle vehicles if available, otherwise set power and brake separately, using only positive or zero positions. |
+| `SetPowerNotch` | `{ value: int }`                                  | Power handle position (int) for two-handle vehicles: positive = power notches, 0 = cut power, negative = sim-specific. When `powerNotches = 0`, `value` is an integer from 0 to 100 giving the requested percentage applied. |
+| `SetBrakeNotch` | `{ value: int }`                                  | Brake handle position (int) for two-handle vehicles: positive = brake notches, 0 = release brakes, negative = sim-specific. When `brakeNotches = 0`, `value` is an integer from 0 to 100 giving the requested percentage applied. |
 | `SetBrakeSAP`   | `{ kPa: double }`                                 | Electromagnetic direct brake SAP pressure target. Service pressure covers `0` to `sapMaxServicePressure`; emergency is `sapEbPressure` (e.g. `410`, illustrative only). Other values MUST be rejected according to vehicle capabilities. |
 | `SetReverser`   | `{ value: int }`                                  | Reverser position. `-1` = Reverse, `0` = Neutral, `1` = Forward. Command with a value outside this range MUST be rejected.                                                                                                                                                                  |
 | `SetButton`     | `{ action: string, state: bool }`                 | Generic button. `action` is a `VehicleAction` (§6.2) or `GameAction` (§6.3) name, or a custom action string. Custom/non-spec actions are unvalidated passthrough, gated by `capabilities['input.button.<action>']`.                                                           |
@@ -1153,7 +1149,6 @@ Recommended transports:
       "powerNotches": 5,
       "brakeNotches": 8,
       "ebNotch": -8,
-      "holdingBrakeNotches": 0,
       "cpStartPressure": 750,
       "cpStopPressure": 880,
       "cpGaugeMinPressure": 0,
