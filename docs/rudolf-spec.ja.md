@@ -1,4 +1,4 @@
-# Rudolf v1.1仕様書
+# Rudolf v1.2仕様書
 
 [English](./rudolf-spec.md) | **日本語**
 
@@ -29,7 +29,7 @@ Rudolfは3種類のドキュメントを定義します。いずれもJSON形式
 
 すべてのドキュメントは共通して次のフィールドを持ちます。
 
-- `schemaVersion: string`：Rudolf仕様のバージョン。現行バージョンは `"1.1"`。
+- `schemaVersion: string`：Rudolf仕様のバージョン。現行バージョンは `"1.2"`。
 - `kind: 'SimulatorProfile' | 'OutputDataFrame' | 'InputCommand'`：ドキュメント種別の判別子。
 - `scenarioId: string`：1つのプレイセッションに属するすべてのドキュメントを紐付ける識別子。同一セッション内では、SimulatorProfile、そのシナリオ内のすべてのOutputDataFrame、およびそれらを対象とするすべてのInputCommandで同一の `scenarioId` が使用されます。ゲーム内でロードされた現在のシナリオセッションに対して一意である限り、この値のフォーマットは任意です。
 - `sentAt: string`：プロデューサー側におけるISO 8601形式のタイムスタンプ。タイムゾーン指定子を含めなければなりません（MUST）。
@@ -127,7 +127,7 @@ InputCommand = { schemaVersion, kind, scenarioId, sentAt, sequenceNumber, comman
 
 ```json
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "kind": "SimulatorProfile",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:18:18.3444612+00:00",
@@ -417,7 +417,7 @@ InputCommand = { schemaVersion, kind, scenarioId, sentAt, sequenceNumber, comman
 
 ```jsonc
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "kind": "OutputDataFrame",
   "scenarioId": "...",
   "sentAt": "2026-06-25T14:23:17.250Z",
@@ -952,7 +952,7 @@ BVEアダプターは、出力時に `Section.CurrentSignalIndex` へ `+1` を�
 
 ```jsonc
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "kind": "InputCommand",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-06-25T14:23:17.350Z",
@@ -1051,7 +1051,7 @@ Rudolfはドキュメントのデータ構造を定義しますが、**トラン
 
 ```json
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "kind": "SimulatorProfile",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:18:18.3444612+00:00",
@@ -1203,7 +1203,7 @@ Rudolfはドキュメントのデータ構造を定義しますが、**トラン
 
 ```json
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "kind": "OutputDataFrame",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:19:26.6283871+00:00",
@@ -1704,14 +1704,14 @@ Rudolfはドキュメントのデータ構造を定義しますが、**トラン
 
 ```jsonc
 // ブレーキノッチをB3へ
-{ "schemaVersion": "1.1", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1042,
+{ "schemaVersion": "1.2", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1042,
   "command": { "kind": "SetBrakeNotch", "value": 3 } }
 
 // 空笛を押す
-{ "schemaVersion": "1.1", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1043,
+{ "schemaVersion": "1.2", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1043,
   "command": { "kind": "SetButton", "action": "HornAir", "state": true } }
 
 // 空笛を離す
-{ "schemaVersion": "1.1", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1044,
+{ "schemaVersion": "1.2", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1044,
   "command": { "kind": "SetButton", "action": "HornAir", "state": false } }
 ```

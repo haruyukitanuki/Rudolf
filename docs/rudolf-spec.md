@@ -1,4 +1,4 @@
-# Specifications for Rudolf v1.1
+# Specifications for Rudolf v1.2
 
 **English** | [日本語](./rudolf-spec.ja.md)
 
@@ -29,7 +29,7 @@ Rudolf defines three document types. All are JSON, UTF-8 encoded, camelCase.
 
 Every document carries:
 
-- `schemaVersion: string`: Rudolf spec version. Current version: `"1.1"`.
+- `schemaVersion: string`: Rudolf spec version. Current version: `"1.2"`.
 - `kind: 'SimulatorProfile' | 'OutputDataFrame' | 'InputCommand'`: discriminator.
 - `scenarioId: string`: opaque identifier tying all documents of one play-session together. The same `scenarioId` appears on the SimulatorProfile, all OutputDataFrames in that scenario, and all InputCommands targeting it. This value can be in any format so long as it is unique to the current scenario session loaded in the game.
 - `sentAt: string`: ISO 8601 timestamp at producer. Time zone designator MUST be defined.
@@ -126,7 +126,7 @@ Sent once on scenario load. Re-sent on vehicle change. Cacheable by `scenarioId`
 
 ```json
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "kind": "SimulatorProfile",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:18:18.3444612+00:00",
@@ -416,7 +416,7 @@ Sent per-frame (~10 Hz / 100 ms typical, sim MAY emit faster or slower). Every c
 
 ```jsonc
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "kind": "OutputDataFrame",
   "scenarioId": "...",
   "sentAt": "2026-06-25T14:23:17.250Z",
@@ -951,7 +951,7 @@ Consumer → sim. One command per InputCommand document (batching is an explicit
 
 ```jsonc
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "kind": "InputCommand",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-06-25T14:23:17.350Z",
@@ -1050,7 +1050,7 @@ Recommended transports:
 
 ```json
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "kind": "SimulatorProfile",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:18:18.3444612+00:00",
@@ -1202,7 +1202,7 @@ Recommended transports:
 
 ```json
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "kind": "OutputDataFrame",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:19:26.6283871+00:00",
@@ -1703,14 +1703,14 @@ Recommended transports:
 
 ```jsonc
 // brake notch to B3
-{ "schemaVersion": "1.1", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1042,
+{ "schemaVersion": "1.2", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1042,
   "command": { "kind": "SetBrakeNotch", "value": 3 } }
 
 // air horn press
-{ "schemaVersion": "1.1", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1043,
+{ "schemaVersion": "1.2", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1043,
   "command": { "kind": "SetButton", "action": "HornAir", "state": true } }
 
 // air horn release
-{ "schemaVersion": "1.1", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1044,
+{ "schemaVersion": "1.2", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1044,
   "command": { "kind": "SetButton", "action": "HornAir", "state": false } }
 ```
