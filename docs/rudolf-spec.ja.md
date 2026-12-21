@@ -1058,6 +1058,8 @@ BVEアダプターは、出力時に `Section.CurrentSignalIndex` へ `+1` を�
 
 `SetPowerNotch` と `SetBrakeNotch` は §5.5 の生のノッチ値に従います。`SetNotch` は、上記の表に示すように、物理的なシングルハンドル式マスコンのマッピングに正確に従います。
 
+`bHoldingBrakeNotches` が 1 より大きい場合、抑速ブレーキ位置はすべて N と B1 の間に位置します。たとえば `bHoldingBrakeNotches = 2` の場合、`SetNotch.value` の `-1` と `-2` が抑速ブレーキ位置を選択し、B1 は `-3` から始まります。
+
 ### 6.2 VehicleAction 列挙型
 
 `SetButton` で使用する、物理的な運転台・車両機器の操作です。語彙はTRAIN CREW SDKをベースに、より整理された命名体系へ改められています。各エントリには定義されたセマンティクス（意味）がありますが、すべてのシミュレーターが全項目に対応しているとは限りません。詳細は `SimulatorProfile.capabilities['input.button.<action>']` を確認してください。ノッチ操作はボタンアクションではなくなり、`SetNotch`（§6.1）を使用します。旧 `InputAction` からの改名：`Broadcast` → `InCarBroadcast`, `LightLow` → `HeadLightLow`。

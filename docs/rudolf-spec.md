@@ -1057,6 +1057,8 @@ Single-handle mascon with `powerNotches = 5`, `brakeNotches = 7`, and `bHoldingB
 
 `SetPowerNotch` and `SetBrakeNotch` follow the raw notch values in §5.5. `SetNotch` follows the physical single-handle mascon mapping exactly, as shown in the table above.
 
+When `bHoldingBrakeNotches` is greater than 1, all holding-brake positions sit between N and B1. For example, with `bHoldingBrakeNotches = 2`, `SetNotch.value` values `-1` and `-2` select holding-brake positions, and B1 starts at `-3`.
+
 ### 6.2 VehicleAction enum
 
 Physical cab/train controls used with `SetButton`. Vocabulary derived from the TRAIN CREW SDK with cleaner naming. Each entry has a known semantic; sims might not support all: consult `SimulatorProfile.capabilities['input.button.<action>']`. Notch is no longer a button action; use `SetNotch` (§6.1). Renamed from the old `InputAction`: `Broadcast` → `InCarBroadcast`, `LightLow` → `HeadLightLow`.
