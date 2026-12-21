@@ -19,25 +19,35 @@ public class VehicleCapabilities
   /// <summary>Number of power notches (e.g. P1..P5 = 5); <c>0</c> means an unnotched power handle; null when unknown.</summary>
   public int? PowerNotches;
 
+  /// <summary>
+  ///   Number of holding-brake (抑速) positions in the negative power-handle range
+  ///   (<c>PowerNotch = -1..-PHoldingBrakeNotches</c>), before N and power application.
+  ///   <c>0</c> means none, null means unknown; negative power positions coexist with
+  ///   <c>0..100</c> percentages when <c>PowerNotches = 0</c>. Reserved for HMI notch selection;
+  ///   MUST NOT be repurposed.
+  /// </summary>
+  public int? PHoldingBrakeNotches;
+
   /// <summary>Number of service brake notches (e.g. B1..B7 = 7); <c>0</c> means an unnotched brake handle; null when unknown.</summary>
   public int? BrakeNotches;
+
+  /// <summary>
+  ///   Number of holding-brake (抑速) positions in the negative brake-handle range, after N
+  ///   and just before brake application; <c>0</c> means none, null means unknown. Usually
+  ///   <c>0</c> or <c>1</c>, though any nonnegative count is valid. Reserved for HMI notch
+  ///   selection; MUST NOT be repurposed.
+  /// </summary>
+  public int? BHoldingBrakeNotches;
 
   /// <summary>
   ///   Signed notch value representing EB in the SetNotch encoding (e.g. <c>-8</c>, NOT the sentinel); null when unknown.
   /// </summary>
   public int? EbNotch;
 
-  /// <summary>
-  ///   Number of holding-brake (抑速) notches; <c>0</c> none, null unknown, <c>1</c> a single hold-brake
-  ///   position after N and before service brake notches start, values above <c>1</c> refer to negative
-  ///   power-notch values.
-  /// </summary>
-  public int? HoldingBrakeNotches;
-
-  /// <summary>Air-compressor cut-in (start) pressure in kPa; null when unknown.</summary>
+  /// <summary>Air-compressor cut-in (start) pressure in kPa; <c>-1</c> when the train does not use an automatic compressor; null when unknown.</summary>
   public double? CpStartPressure;
 
-  /// <summary>Air-compressor cut-out (stop) pressure in kPa; null when unknown.</summary>
+  /// <summary>Air-compressor cut-out (stop) pressure in kPa; <c>-1</c> when the train does not use an automatic compressor; null when unknown.</summary>
   public double? CpStopPressure;
 
   /// <summary>SAP emergency brake pressure in kPa; null when unknown.</summary>

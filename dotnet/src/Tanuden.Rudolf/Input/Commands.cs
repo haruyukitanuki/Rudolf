@@ -9,14 +9,17 @@ public class SetNotchCommand : Command
   public const int EB = -999;
 
   /// <summary>
+  ///   SetNotch always targets a single-handle mascon.
   ///   When <see cref="Relative" /> is false (absolute): 0 = N; positive values are power
   ///   (+1..+powerNotches notched, or +1..+100 percent when <c>powerNotches = 0</c>); negative values are
-  ///   brake (-1..-brakeNotches notched, or percentages when <c>brakeNotches = 0</c>).
-  ///   When <c>holdingBrakeNotches = 1</c>, -1 is reserved for the single hold-brake position after N
-  ///   and brake values start at -2 (-2 = B1 or 1%, up to -101 for 100%).
+  ///   the brake side of the single handle. <c>bHoldingBrakeNotches</c> reserves -1..-b for holding-brake
+  ///   positions; service brake values start at -(b+1) (-(b+1) = B1 or 1%, through -(b+100) = 100% when
+  ///   <c>brakeNotches = 0</c>).
   ///   When <see cref="Relative" /> is true: a signed delta in the same units.
-  ///   Negative power-notch hold-brake positions (<c>holdingBrakeNotches &gt; 1</c>) are ignored by
-  ///   SetNotch and remain exclusive to SetPowerNotch.
+  ///   Power-handle holding positions (<c>pHoldingBrakeNotches</c>) are ignored by SetNotch and remain
+  ///   exclusive to SetPowerNotch.
+  ///   Holding-brake counts and negative values are reserved for HMI notch selection and MUST NOT be
+  ///   repurposed.
   ///   Any value &lt;= <see cref="EB" /> is Emergency regardless of <see cref="Relative" />.
   /// </summary>
   public int Value;
@@ -31,8 +34,8 @@ public class SetPowerNotchCommand : Command
   /// <summary>
   /// 0 = neutral.
   /// Positive integers are P1, P2, ... up to the vehicle's capability.
-  /// When <c>powerNotches = 0</c>, the value is an integer 0 to 100 giving the requested percentage applied.
-  /// Negative values select manual hold-brake positions, defined by <c>holdingBrakeNotches</c>.
+  /// When <c>powerNotches = 0</c>, nonnegative values are an integer 0 to 100 giving the requested percentage applied.
+  /// Negative values -1..-pHoldingBrakeNotches select power-handle holding-brake positions.
   /// </summary>
   public int Value;
 }
@@ -42,11 +45,9 @@ public class SetBrakeNotchCommand : Command
 {
   /// <summary>
   /// 0 = release.
-  /// Positive integers are B1, B2, ... up to EB.
-  /// Negative integers may have sim-specific uses.
-  /// When <c>brakeNotches = 0</c>, the value is an integer 0 to 100 giving the requested percentage applied.
-  /// When <c>holdingBrakeNotches = 1</c>, value 1 means the hold brake is active and service brake notches start at 2.
-  /// When <c>holdingBrakeNotches &gt; 1</c>, value 1 is the first service brake notch because hold-brake positions use negative power-notch values.
+  /// Positive integers are service brake B1, B2, ... up to the vehicle's max.
+  /// Negative values -1..-bHoldingBrakeNotches select brake-handle holding-brake positions.
+  /// When <c>brakeNotches = 0</c>, nonnegative values are an integer 0 to 100 giving the requested percentage applied.
   /// </summary>
   public int Value;
 }

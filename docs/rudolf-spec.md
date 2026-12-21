@@ -1,4 +1,4 @@
-# Specifications for Rudolf v1.2
+# Specifications for Rudolf v2.0
 
 **English** | [日本語](./rudolf-spec.ja.md)
 
@@ -29,7 +29,7 @@ Rudolf defines three document types. All are JSON, UTF-8 encoded, camelCase.
 
 Every document carries:
 
-- `schemaVersion: string`: Rudolf spec version. Current version: `"1.2"`.
+- `schemaVersion: string`: Rudolf spec version. Current version: `"2.0"`.
 - `kind: 'SimulatorProfile' | 'OutputDataFrame' | 'InputCommand'`: discriminator.
 - `scenarioId: string`: opaque identifier tying all documents of one play-session together. The same `scenarioId` appears on the SimulatorProfile, all OutputDataFrames in that scenario, and all InputCommands targeting it. This value can be in any format so long as it is unique to the current scenario session loaded in the game.
 - `sentAt: string`: ISO 8601 timestamp at producer. Time zone designator MUST be defined.
@@ -126,7 +126,7 @@ Sent once on scenario load. Re-sent on vehicle change. Cacheable by `scenarioId`
 
 ```json
 {
-  "schemaVersion": "1.2",
+  "schemaVersion": "2.0",
   "kind": "SimulatorProfile",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:18:18.3444612+00:00",
@@ -211,7 +211,9 @@ Sent once on scenario load. Re-sent on vehicle change. Cacheable by `scenarioId`
       "masconType": "OneHandle",
       "masconBrakeType": "Notched",
       "powerNotches": 5,
+      "pHoldingBrakeNotches": 0,
       "brakeNotches": 8,
+      "bHoldingBrakeNotches": 0,
       "ebNotch": -8,
       "cpStartPressure": 750,
       "cpStopPressure": 880,
@@ -332,11 +334,15 @@ Static control-hardware description for the vehicle, distinct from the top-level
 - `masconType`: master-controller handle layout: `'OneHandle' | 'TwoHandle' | null` (MasconType).
 - `masconBrakeType`: brake-handle behaviour: `'Notched' | 'LapCapable' | 'Continuous' | null` (MasconBrakeType). `LapCapable` is controls with lap (so it automatically implies continuous); `Continuous` is a non-notched handle with no lap position (e.g. direct/straight-air controls).
 - `powerNotches`: number of power notches (e.g. P1..P5 = 5); `0` means an unnotched power handle, `null` when unknown.
+- `pHoldingBrakeNotches`: number of holding-brake (抑速) positions in the negative power-handle range (`powerNotch = -1..-pHoldingBrakeNotches`), before N and power application; `0` means none, `null` means unknown. Negative power positions coexist with `0..100` percentages when `powerNotches = 0`.
 - `brakeNotches`: number of service brake notches (e.g. B1..B7 = 7); `0` means an unnotched brake handle, `null` when unknown.
+- `bHoldingBrakeNotches`: number of holding-brake (抑速) positions in the negative brake-handle range, after N and just before brake application; `0` means none, `null` means unknown. Counts are usually `0` or `1`, though any nonnegative count is valid.
 - `ebNotch`: signed notch value representing EB in the SetNotch encoding (e.g. `-8`, NOT the sentinel); `null` when unknown.
-- `cpStartPressure` / `cpStopPressure`: air-compressor cut-in / cut-out pressures, in kPa; `null` when unknown.
+- `cpStartPressure` / `cpStopPressure`: air-compressor cut-in / cut-out pressures, in kPa; `-1` when the train does not use an automatic compressor; `null` when unknown.
 - `cpGaugeMinPressure` / `cpGaugeMaxPressure`: minimum / maximum CP gauge pressure, in kPa, for rendering the CP pressure gauge on an HMI; each `null` when unknown.
 - `sapEbPressure` / `sapMaxServicePressure`: SAP emergency brake pressure / maximum SAP service brake pressure, in kPa; `0` is always the minimum, and no fixed pressure values are prescribed (`410` is illustrative only); `null` when unknown.
+
+`pHoldingBrakeNotches`, `bHoldingBrakeNotches`, and negative `powerNotch` / `brakeNotch` values are reserved for hold-brake notch selection because HMIs use them to display the selected notch. They MUST NOT be repurposed for any other meaning.
 
 ### 4.4 `capabilities`
 
@@ -414,7 +420,7 @@ Sent per-frame (~10 Hz / 100 ms typical, sim MAY emit faster or slower). Every c
 
 ```jsonc
 {
-  "schemaVersion": "1.2",
+  "schemaVersion": "2.0",
   "kind": "OutputDataFrame",
   "scenarioId": "...",
   "sentAt": "2026-06-25T14:23:17.250Z",
@@ -600,8 +606,8 @@ Per-bogie BC pressure and motor current live in `cars.list[...].bogies`; each fi
 
 ```jsonc
 {
-  "powerNotch": 2, // TC Pnotch/BVE Handles.PowerNotch; 0-100 percent when unnotched
-  "brakeNotch": 0, // TC Bnotch/BVE Handles.BrakeNotch; 0-100 percent when unnotched
+  "powerNotch": 2, // TC Pnotch/BVE Handles.PowerNotch; 0-100 percent when unnotched; negative = power-handle hold-brake position
+  "brakeNotch": 0, // TC Bnotch/BVE Handles.BrakeNotch; 0-100 percent when unnotched; negative = brake-handle hold-brake position
   "reverser": 1, // int: -1=Reverse, 0=Neutral, 1=Forward
   "ato": null, // { active: bool, notch: int | null } | null
   "tasc": null, // { active: bool, notch: int | null, inching: bool } | null
@@ -609,11 +615,38 @@ Per-bogie BC pressure and motor current live in `cars.list[...].bogies`; each fi
 }
 ```
 
-- An unnotched handle reports `powerNotch` or `brakeNotch` as an integer from `0` to `100` giving the percentage applied (`0` = released, `100` = full application).
+- An unnotched handle reports non-holding `powerNotch` or `brakeNotch` values as an integer from `0` to `100` giving the percentage applied (`0` = released, `100` = full application).
+- Negative `powerNotch` values `-1..-pHoldingBrakeNotches` represent power-handle holding-brake positions, before N and power application.
+- Negative `brakeNotch` values `-1..-bHoldingBrakeNotches` represent brake-handle holding-brake positions, after N and just before brake application. Positive `brakeNotch` values are service brake notches or percentages; they are not shifted by `bHoldingBrakeNotches`.
 - `ato` is non-null when an Automatic Train Operation system is engaged on the train. `notch` (optional) is the notch ATO is asserting.
 - `tasc` (定位置停止装置) is non-null when Train Automatic Stop Control is engaged for the upcoming stop. `active` is true when TASC is in control of brake assertion; `inching` is true when TASC is in its final low-speed alignment phase (small repeated adjustments to align with the platform stop marker). `notch` (optional) is the notch TASC is asserting.
 
 Note: `reverser` is an int with convention `-1 = Reverse, 0 = Neutral, 1 = Forward`. TC natively emits values outside this range (e.g. `-2` is a brake-priority-selector toggle that isn't a real-train reverser feature): Rudolf adapters MUST clamp non-standard values to the nearest natural reverser position (or omit/keep last value) rather than passing through. Consumers MAY assume reverser is always in `{-1, 0, 1}`.
+
+#### Hold-brake handle layouts
+
+Single mascon handle (`pHoldingBrakeNotches = 0`, `bHoldingBrakeNotches = 1`):
+
+```mermaid
+flowchart TB
+  B6["B6 = 6 (b)"] --- B5["B5 = 5 (b)"] --- B4["B4 = 4 (b)"] --- B3["B3 = 3 (b)"] --- B2["B2 = 2 (b)"] --- B1["B1 = 1 (b)"] --- HB["抑速 = -1 (b)"] --- N["N = 0 (p/b)"] --- P1["P1 = 1 (p)"] --- P2["P2 = 2 (p)"] --- P3["P3 = 3 (p)"] --- P4["P4 = 4 (p)"] --- P5["P5 = 5 (p)"]
+```
+
+Two handles with a manual hold brake on the power handle (`pHoldingBrakeNotches = 2`, `bHoldingBrakeNotches = 0`):
+
+```mermaid
+flowchart LR
+  subgraph Brake["Brake handle (b)"]
+    direction TB
+    B6["B6 = 6"] --- B5["B5 = 5"] --- B4["B4 = 4"] --- B3["B3 = 3"] --- B2["B2 = 2"] --- B1["B1 = 1"] --- BN["N = 0 (b)"]
+  end
+  subgraph Power["Power handle (p)"]
+    direction TB
+    HB2["抑速2 = -2"] --- HB1["抑速1 = -1"] --- PN["N = 0 (p)"] --- P1["P1 = 1"] --- P2["P2 = 2"] --- P3["P3 = 3"] --- P4["P4 = 4"] --- P5["P5 = 5"]
+  end
+```
+
+In the single-handle layout, `b`-side values are brake-handle positions, `抑速 = -1` is the brake-handle holding-brake position, and `N = 0` is shared by `p` and `b`. In the two-handle layout, `抑速2 = -2` and `抑速1 = -1` are power-handle holding-brake positions.
 
 ### 5.6 `doors`
 
@@ -947,7 +980,7 @@ Consumer → sim. One command per InputCommand document (batching is an explicit
 
 ```jsonc
 {
-  "schemaVersion": "1.2",
+  "schemaVersion": "2.0",
   "kind": "InputCommand",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-06-25T14:23:17.350Z",
@@ -965,9 +998,9 @@ All commands are discriminated by `command.kind`. The set:
 
 | Kind            | Payload                                           | Semantics                                                                                                                                                                                                                                                                     |
 | --------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SetNotch`      | `{ value: int, relative?: bool }`                 | Combined notch for one-handle vehicles. `relative` (default `false`) = absolute: `0` = N; positive values are power (`+1..+powerNotches` notched, `+1..+100` percent when `powerNotches = 0`); negative values are brake (`-1..-brakeNotches` notched, or percentages when `brakeNotches = 0`). `relative: true` = signed delta in the same units. Either way, `value <= -999` (sentinel `EB = -999`) is Emergency, train-agnostic, and supersedes the old hardcoded -8. Run native sim-specific function for one-handle vehicles if available, otherwise set power and brake separately, using only positive or zero positions. |
-| `SetPowerNotch` | `{ value: int }`                                  | Power handle position (int) for two-handle vehicles: positive = power notches, 0 = cut power, negative = sim-specific. When `powerNotches = 0`, `value` is an integer from 0 to 100 giving the requested percentage applied. |
-| `SetBrakeNotch` | `{ value: int }`                                  | Brake handle position (int) for two-handle vehicles: positive = brake notches, 0 = release brakes, negative = sim-specific. When `brakeNotches = 0`, `value` is an integer from 0 to 100 giving the requested percentage applied. |
+| `SetNotch`      | `{ value: int, relative?: bool }`                 | Combined notch for a single-handle mascon. `relative` (default `false`) = absolute: `0` = N; positive values are power (`+1..+powerNotches` notched, `+1..+100` percent when `powerNotches = 0`); negative values are the brake side of the single handle. `bHoldingBrakeNotches` reserves `-1..-b` for holding-brake positions; service brake values start at `-(b+1)` (`-(b+1)` = B1 or 1%, through `-(b+100)` = 100% when `brakeNotches = 0`). `relative: true` = signed delta in the same units. `SetNotch` ignores power-handle holding positions (`pHoldingBrakeNotches`); those remain exclusive to `SetPowerNotch`. Any `value <= -999` (sentinel `EB = -999`) is Emergency, train-agnostic, and supersedes the old hardcoded -8. Run a native sim-specific function for single-handle vehicles if available; otherwise set power and brake separately using only positive or zero positions. |
+| `SetPowerNotch` | `{ value: int }`                                  | Power handle position (int) for two-handle vehicles: positive = power notches, 0 = cut power, negative values `-1..-pHoldingBrakeNotches` = power-handle holding-brake positions (e.g. TRAIN CREW 抑速). When `powerNotches = 0`, nonnegative values 0 to 100 give the requested percentage applied. |
+| `SetBrakeNotch` | `{ value: int }`                                  | Brake handle position (int) for two-handle vehicles: positive = service brake notches, 0 = release brakes, negative values `-1..-bHoldingBrakeNotches` = brake-handle holding-brake positions. When `brakeNotches = 0`, nonnegative values 0 to 100 give the requested percentage applied. |
 | `SetBrakeSAP`   | `{ kPa: double }`                                 | Electromagnetic direct brake SAP pressure target. Service pressure covers `0` to `sapMaxServicePressure`; emergency is `sapEbPressure` (e.g. `410`, illustrative only). Other values MUST be rejected according to vehicle capabilities. |
 | `SetReverser`   | `{ value: int }`                                  | Reverser position. `-1` = Reverse, `0` = Neutral, `1` = Forward. Command with a value outside this range MUST be rejected.                                                                                                                                                                  |
 | `SetButton`     | `{ action: string, state: bool }`                 | Generic button. `action` is a `VehicleAction` (§6.2) or `GameAction` (§6.3) name, or a custom action string. Custom/non-spec actions are unvalidated passthrough, gated by `capabilities['input.button.<action>']`.                                                           |
@@ -1046,7 +1079,7 @@ Recommended transports:
 
 ```json
 {
-  "schemaVersion": "1.2",
+  "schemaVersion": "2.0",
   "kind": "SimulatorProfile",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:18:18.3444612+00:00",
@@ -1147,7 +1180,9 @@ Recommended transports:
       "masconType": "OneHandle",
       "masconBrakeType": "Notched",
       "powerNotches": 5,
+      "pHoldingBrakeNotches": 0,
       "brakeNotches": 8,
+      "bHoldingBrakeNotches": 0,
       "ebNotch": -8,
       "cpStartPressure": 750,
       "cpStopPressure": 880,
@@ -1197,7 +1232,7 @@ Recommended transports:
 
 ```json
 {
-  "schemaVersion": "1.2",
+  "schemaVersion": "2.0",
   "kind": "OutputDataFrame",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:19:26.6283871+00:00",
@@ -1698,14 +1733,14 @@ Recommended transports:
 
 ```jsonc
 // brake notch to B3
-{ "schemaVersion": "1.2", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1042,
+{ "schemaVersion": "2.0", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1042,
   "command": { "kind": "SetBrakeNotch", "value": 3 } }
 
 // air horn press
-{ "schemaVersion": "1.2", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1043,
+{ "schemaVersion": "2.0", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1043,
   "command": { "kind": "SetButton", "action": "HornAir", "state": true } }
 
 // air horn release
-{ "schemaVersion": "1.2", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1044,
+{ "schemaVersion": "2.0", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1044,
   "command": { "kind": "SetButton", "action": "HornAir", "state": false } }
 ```
