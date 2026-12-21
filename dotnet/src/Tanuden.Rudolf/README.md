@@ -1,6 +1,6 @@
 # Tanuden.Rudolf
 
-C# type definitions for the **RUDOLF** (Railway Unified Display Object Link Format) wire schema.
+C# type definitions for the **Rudolf** (Railway Unified Display Object Link Format) wire schema.
 
 ## Use
 
@@ -19,7 +19,7 @@ business logic. Target framework is `netstandard2.0` so it works with .NET Frame
 
 ## Specification
 
-See [the RUDOLF spec](https://github.com/haruyukitanuki/Rudolf/blob/main/docs/rudolf-spec.md) for the full wire format.
+See [the Rudolf spec](https://github.com/haruyukitanuki/Rudolf/blob/main/docs/rudolf-spec.md) for the full wire format.
 
 ## License
 

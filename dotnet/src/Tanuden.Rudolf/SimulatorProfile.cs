@@ -10,7 +10,7 @@ namespace Tanuden.Rudolf;
 /// </summary>
 public class SimulatorProfile
 {
-  /// <summary>RUDOLF schema version this document conforms to.</summary>
+  /// <summary>Rudolf schema version this document conforms to.</summary>
   public string SchemaVersion = Constants.SchemaVersion;
 
   /// <summary>Document discriminator. Always <c>"SimulatorProfile"</c>.</summary>
