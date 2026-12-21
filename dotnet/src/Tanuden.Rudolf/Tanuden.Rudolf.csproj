@@ -3,7 +3,8 @@
   <PropertyGroup>
     <PackageId>Tanuden.Rudolf</PackageId>
     <Version>1.1.0</Version>
-    <Description>Type definitions for the RUDOLF (Railway Unified Display Object Link Format) wire schema.</Description>
+    <RudolfVersion>2.0</RudolfVersion>
+    <Description>Type definitions for the Rudolf (Railway Unified Display Object Link Format) wire schema.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>rudolf;trainsim;bve;traincrew;tims;mon;japanese-rail</PackageTags>
     <!-- Symbols are embedded in the DLL (DebugType=embedded below), not shipped as a separate .snupkg:
@@ -32,6 +33,10 @@
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <DocumentationFile>bin\Debug\Tanuden.Rudolf.xml</DocumentationFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="RudolfVersion" Value="$(RudolfVersion)" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Text.Json" />

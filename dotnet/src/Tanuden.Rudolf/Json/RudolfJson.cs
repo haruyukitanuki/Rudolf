@@ -5,13 +5,13 @@ using System.Text.Json.Serialization;
 namespace Tanuden.Rudolf.Json;
 
 /// <summary>
-///   Default <see cref="JsonSerializerOptions" /> for serializing and deserializing RUDOLF documents.
+///   Default <see cref="JsonSerializerOptions" /> for serializing and deserializing Rudolf documents.
 ///   Configures camelCase property naming, includes public fields, and registers the discriminated-union
 ///   converter for <see cref="Tanuden.Rudolf.Input.Command" />. Reuse the singleton via <see cref="Options" />.
 /// </summary>
 public static class RudolfJson
 {
-  /// <summary>Singleton <see cref="JsonSerializerOptions" /> configured for RUDOLF documents.</summary>
+  /// <summary>Singleton <see cref="JsonSerializerOptions" /> configured for Rudolf documents.</summary>
   public static JsonSerializerOptions Options { get; } = Build();
 
   private static JsonSerializerOptions Build()
@@ -24,7 +24,7 @@ public static class RudolfJson
       DefaultIgnoreCondition = JsonIgnoreCondition.Never,
       WriteIndented = false,
       // Emit non-ASCII (Japanese station/route/vehicle names) as literal UTF-8 rather than \uXXXX
-      // escapes. RUDOLF is an IPC/MMF/WebSocket wire consumed by JSON.parse / JsonSerializer.Deserialize,
+      // escapes. Rudolf is an IPC/MMF/WebSocket wire consumed by JSON.parse / JsonSerializer.Deserialize,
       // never injected raw into HTML, so the relaxed encoder's only caveat (HTML/script embedding) does
       // not apply. Set before first use, while the options are still mutable.
       Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping

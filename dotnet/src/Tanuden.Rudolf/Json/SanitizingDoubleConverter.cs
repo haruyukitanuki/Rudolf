@@ -6,7 +6,7 @@ namespace Tanuden.Rudolf.Json;
 
 /// <summary>
 ///   Last-resort safety net that keeps a non-finite <see cref="double" /> (<c>NaN</c> or ±Infinity) from
-///   aborting serialization of an entire RUDOLF document. <see cref="System.Text.Json" /> throws on
+///   aborting serialization of an entire Rudolf document. <see cref="System.Text.Json" /> throws on
 ///   non-finite numbers by default, so a single such value — e.g. an unlimited BVE speed limit read as
 ///   +Infinity — would otherwise crash the producer's write path and stall the wire. Finite values pass
 ///   through byte-for-byte identical; non-finite values degrade to <c>0</c> (valid JSON that round-trips
