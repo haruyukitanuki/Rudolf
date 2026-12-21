@@ -623,30 +623,47 @@ Per-bogie BC pressure and motor current live in `cars.list[...].bogies`; each fi
 
 Note: `reverser` is an int with convention `-1 = Reverse, 0 = Neutral, 1 = Forward`. TC natively emits values outside this range (e.g. `-2` is a brake-priority-selector toggle that isn't a real-train reverser feature): Rudolf adapters MUST clamp non-standard values to the nearest natural reverser position (or omit/keep last value) rather than passing through. Consumers MAY assume reverser is always in `{-1, 0, 1}`.
 
-#### Hold-brake handle layouts
+#### Raw notch values
 
-Single mascon handle (`pHoldingBrakeNotches = 0`, `bHoldingBrakeNotches = 1`):
+Single mascon handle (`pHoldingBrakeNotches = 0`, `bHoldingBrakeNotches = 1`, P5, B7):
 
-```mermaid
-flowchart TB
-  B6["B6 = 6 (b)"] --- B5["B5 = 5 (b)"] --- B4["B4 = 4 (b)"] --- B3["B3 = 3 (b)"] --- B2["B2 = 2 (b)"] --- B1["B1 = 1 (b)"] --- HB["抑速 = -1 (b)"] --- N["N = 0 (p/b)"] --- P1["P1 = 1 (p)"] --- P2["P2 = 2 (p)"] --- P3["P3 = 3 (p)"] --- P4["P4 = 4 (p)"] --- P5["P5 = 5 (p)"]
-```
+| Position | Value | `controllers` field |
+| -------- | ----- | ------------------- |
+| B7       | 7     | `brakeNotch`        |
+| B6       | 6     | `brakeNotch`        |
+| B5       | 5     | `brakeNotch`        |
+| B4       | 4     | `brakeNotch`        |
+| B3       | 3     | `brakeNotch`        |
+| B2       | 2     | `brakeNotch`        |
+| B1       | 1     | `brakeNotch`        |
+| 抑速     | -1    | `brakeNotch`        |
+| N        | 0     | `powerNotch`, `brakeNotch` |
+| P1       | 1     | `powerNotch`        |
+| P2       | 2     | `powerNotch`        |
+| P3       | 3     | `powerNotch`        |
+| P4       | 4     | `powerNotch`        |
+| P5       | 5     | `powerNotch`        |
 
-Two handles with a manual hold brake on the power handle (`pHoldingBrakeNotches = 2`, `bHoldingBrakeNotches = 0`):
+Two handles with a manual hold brake on the power handle (`pHoldingBrakeNotches = 2`, `bHoldingBrakeNotches = 0`, P5, B7):
 
-```mermaid
-flowchart LR
-  subgraph Brake["Brake handle (b)"]
-    direction TB
-    B6["B6 = 6"] --- B5["B5 = 5"] --- B4["B4 = 4"] --- B3["B3 = 3"] --- B2["B2 = 2"] --- B1["B1 = 1"] --- BN["N = 0 (b)"]
-  end
-  subgraph Power["Power handle (p)"]
-    direction TB
-    HB2["抑速2 = -2"] --- HB1["抑速1 = -1"] --- PN["N = 0 (p)"] --- P1["P1 = 1"] --- P2["P2 = 2"] --- P3["P3 = 3"] --- P4["P4 = 4"] --- P5["P5 = 5"]
-  end
-```
-
-In the single-handle layout, `b`-side values are brake-handle positions, `抑速 = -1` is the brake-handle holding-brake position, and `N = 0` is shared by `p` and `b`. In the two-handle layout, `抑速2 = -2` and `抑速1 = -1` are power-handle holding-brake positions.
+| Handle | Position | Value | `controllers` field |
+| ------ | -------- | ----- | ------------------- |
+| Brake handle | B7  | 7     | `brakeNotch`        |
+| Brake handle | B6  | 6     | `brakeNotch`        |
+| Brake handle | B5  | 5     | `brakeNotch`        |
+| Brake handle | B4  | 4     | `brakeNotch`        |
+| Brake handle | B3  | 3     | `brakeNotch`        |
+| Brake handle | B2  | 2     | `brakeNotch`        |
+| Brake handle | B1  | 1     | `brakeNotch`        |
+| Brake handle | N   | 0     | `brakeNotch`        |
+| Power handle | 抑速2 | -2  | `powerNotch`        |
+| Power handle | 抑速1 | -1  | `powerNotch`        |
+| Power handle | N   | 0     | `powerNotch`        |
+| Power handle | P1  | 1     | `powerNotch`        |
+| Power handle | P2  | 2     | `powerNotch`        |
+| Power handle | P3  | 3     | `powerNotch`        |
+| Power handle | P4  | 4     | `powerNotch`        |
+| Power handle | P5  | 5     | `powerNotch`        |
 
 ### 5.6 `doors`
 

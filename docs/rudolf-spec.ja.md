@@ -624,30 +624,47 @@ const distanceToNext =
 
 注意：`reverser` は `-1 = 後進、0 = 中立、1 = 前進` という規約のintです。TRAIN CREWはこの範囲外の値をネイティブに出力することがあります（例：`-2` は実車の逆転器には存在しないブレーキ優先セレクターの切り替え）。Rudolfのアダプターは、こうした非標準の値をそのまま通すのではなく、最も近い本来の逆転器位置へクランプしなければなりません（MUST。または省略／直前の値を保持）。コンシューマーは、レバーサー位置がつねに `{-1, 0, 1}` のいずれかであると仮定してよいものとします（MAY）。
 
-#### 抑速ブレーキのハンドル配置
+#### 生のノッチ値
 
-シングルハンドル式マスコン（`pHoldingBrakeNotches = 0`、`bHoldingBrakeNotches = 1`）：
+シングルハンドル式マスコン（`pHoldingBrakeNotches = 0`、`bHoldingBrakeNotches = 1`、P5、B7）：
 
-```mermaid
-flowchart TB
-  B6["B6 = 6 (b)"] --- B5["B5 = 5 (b)"] --- B4["B4 = 4 (b)"] --- B3["B3 = 3 (b)"] --- B2["B2 = 2 (b)"] --- B1["B1 = 1 (b)"] --- HB["抑速 = -1 (b)"] --- N["N = 0 (p/b)"] --- P1["P1 = 1 (p)"] --- P2["P2 = 2 (p)"] --- P3["P3 = 3 (p)"] --- P4["P4 = 4 (p)"] --- P5["P5 = 5 (p)"]
-```
+| 位置 | 値  | `controllers` フィールド |
+| ---- | --- | ----------------------- |
+| B7   | 7   | `brakeNotch`            |
+| B6   | 6   | `brakeNotch`            |
+| B5   | 5   | `brakeNotch`            |
+| B4   | 4   | `brakeNotch`            |
+| B3   | 3   | `brakeNotch`            |
+| B2   | 2   | `brakeNotch`            |
+| B1   | 1   | `brakeNotch`            |
+| 抑速 | -1  | `brakeNotch`            |
+| N    | 0   | `powerNotch`、`brakeNotch` |
+| P1   | 1   | `powerNotch`            |
+| P2   | 2   | `powerNotch`            |
+| P3   | 3   | `powerNotch`            |
+| P4   | 4   | `powerNotch`            |
+| P5   | 5   | `powerNotch`            |
 
-パワーハンドルに手動抑速ブレーキを持つツーハンドル式マスコン（`pHoldingBrakeNotches = 2`、`bHoldingBrakeNotches = 0`）：
+力行ハンドルに手動抑速ブレーキを持つツーハンドル式マスコン（`pHoldingBrakeNotches = 2`、`bHoldingBrakeNotches = 0`、P5、B7）：
 
-```mermaid
-flowchart LR
-  subgraph Brake["Brake handle (b)"]
-    direction TB
-    B6["B6 = 6"] --- B5["B5 = 5"] --- B4["B4 = 4"] --- B3["B3 = 3"] --- B2["B2 = 2"] --- B1["B1 = 1"] --- BN["N = 0 (b)"]
-  end
-  subgraph Power["Power handle (p)"]
-    direction TB
-    HB2["抑速2 = -2"] --- HB1["抑速1 = -1"] --- PN["N = 0 (p)"] --- P1["P1 = 1"] --- P2["P2 = 2"] --- P3["P3 = 3"] --- P4["P4 = 4"] --- P5["P5 = 5"]
-  end
-```
-
-シングルハンドル配置では、`b` 側の値がブレーキハンドル位置であり、`抑速 = -1` はブレーキハンドルの抑速ブレーキ位置、`N = 0` は `p` と `b` で共有されます。ツーハンドル配置では、`抑速2 = -2` と `抑速1 = -1` が力行ハンドルの抑速ブレーキ位置です。
+| ハンドル     | 位置  | 値  | `controllers` フィールド |
+| ------------ | ----- | --- | ----------------------- |
+| ブレーキハンドル | B7 | 7  | `brakeNotch`            |
+| ブレーキハンドル | B6 | 6  | `brakeNotch`            |
+| ブレーキハンドル | B5 | 5  | `brakeNotch`            |
+| ブレーキハンドル | B4 | 4  | `brakeNotch`            |
+| ブレーキハンドル | B3 | 3  | `brakeNotch`            |
+| ブレーキハンドル | B2 | 2  | `brakeNotch`            |
+| ブレーキハンドル | B1 | 1  | `brakeNotch`            |
+| ブレーキハンドル | N  | 0  | `brakeNotch`            |
+| 力行ハンドル | 抑速2 | -2 | `powerNotch`            |
+| 力行ハンドル | 抑速1 | -1 | `powerNotch`            |
+| 力行ハンドル | N   | 0  | `powerNotch`            |
+| 力行ハンドル | P1  | 1  | `powerNotch`            |
+| 力行ハンドル | P2  | 2  | `powerNotch`            |
+| 力行ハンドル | P3  | 3  | `powerNotch`            |
+| 力行ハンドル | P4  | 4  | `powerNotch`            |
+| 力行ハンドル | P5  | 5  | `powerNotch`            |
 
 ### 5.6 `doors`
 
