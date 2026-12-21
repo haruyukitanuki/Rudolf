@@ -1034,6 +1034,30 @@ BVEアダプターは、出力時に `Section.CurrentSignalIndex` へ `+1` を�
 >
 > **カスタム `SetButton` アクション**：`VehicleAction`（§6.2）および `GameAction`（§6.3）は、そのメンバー名がそのまま `action` 文字列にシリアライズされる仕様上の語彙です。この語彙に含まれないアクションは、同一の文字列フィールドを介してカスタムアクションとして扱われ、シミュレーター側は `capabilities['input.button.<action>']` で対応を宣言します。
 
+#### SetNotch のマッピング例
+
+`powerNotches = 5`、`brakeNotches = 7`、`bHoldingBrakeNotches = 1` のシングルハンドル式マスコン：
+
+| `SetNotch.value` | 結果 |
+| ---------------- | ---- |
+| `-999` 以下 | 非常ブレーキ（`EB` センチネル） |
+| `-8` | B7 |
+| `-7` | B6 |
+| `-6` | B5 |
+| `-5` | B4 |
+| `-4` | B3 |
+| `-3` | B2 |
+| `-2` | B1 |
+| `-1` | 抑速 |
+| `0` | N |
+| `1` | P1 |
+| `2` | P2 |
+| `3` | P3 |
+| `4` | P4 |
+| `5` | P5 |
+
+`SetPowerNotch` と `SetBrakeNotch` は §5.5 の生のノッチ値に従います。`SetNotch` は、上記の表に示すように、物理的なシングルハンドル式マスコンのマッピングに正確に従います。
+
 ### 6.2 VehicleAction 列挙型
 
 `SetButton` で使用する、物理的な運転台・車両機器の操作です。語彙はTRAIN CREW SDKをベースに、より整理された命名体系へ改められています。各エントリには定義されたセマンティクス（意味）がありますが、すべてのシミュレーターが全項目に対応しているとは限りません。詳細は `SimulatorProfile.capabilities['input.button.<action>']` を確認してください。ノッチ操作はボタンアクションではなくなり、`SetNotch`（§6.1）を使用します。旧 `InputAction` からの改名：`Broadcast` → `InCarBroadcast`, `LightLow` → `HeadLightLow`。

@@ -1033,6 +1033,30 @@ Producers MUST throw an exception (or closest equivalent for the programming lan
 >
 > **Custom `SetButton` actions.** `VehicleAction` (§6.2) and `GameAction` (§6.3) are the spec vocabularies whose members serialize to the `action` string. Actions outside that vocabulary travel through the same string field via a separate custom-action method, and are unvalidated passthrough; a sim declares support with `capabilities['input.button.<action>']`.
 
+#### SetNotch example mapping
+
+Single-handle mascon with `powerNotches = 5`, `brakeNotches = 7`, and `bHoldingBrakeNotches = 1`:
+
+| `SetNotch.value` | Result |
+| ---------------- | ------ |
+| `-999` or lower | Emergency (`EB` sentinel) |
+| `-8` | B7 |
+| `-7` | B6 |
+| `-6` | B5 |
+| `-5` | B4 |
+| `-4` | B3 |
+| `-3` | B2 |
+| `-2` | B1 |
+| `-1` | 抑速 |
+| `0` | N |
+| `1` | P1 |
+| `2` | P2 |
+| `3` | P3 |
+| `4` | P4 |
+| `5` | P5 |
+
+`SetPowerNotch` and `SetBrakeNotch` follow the raw notch values in §5.5. `SetNotch` follows the physical single-handle mascon mapping exactly, as shown in the table above.
+
 ### 6.2 VehicleAction enum
 
 Physical cab/train controls used with `SetButton`. Vocabulary derived from the TRAIN CREW SDK with cleaner naming. Each entry has a known semantic; sims might not support all: consult `SimulatorProfile.capabilities['input.button.<action>']`. Notch is no longer a button action; use `SetNotch` (§6.1). Renamed from the old `InputAction`: `Broadcast` → `InCarBroadcast`, `LightLow` → `HeadLightLow`.
