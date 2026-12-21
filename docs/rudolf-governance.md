@@ -157,14 +157,14 @@ Rudolf is assumed to be running on software that cannot be frequently updated or
 Before each release, all minor proposals and plans must be included in the release and not deferred to a later one. An exception would be a breaking change that is irrelevant to the one in the release cycle that is outgoing. That breaking change should wait for the next cycle.
 
 ### Version Schema
-Rudolf uses a version number in the form `major.minor.rev` for all sections inside the wire-format for every document. The revision component is optional; `major.minor` remains valid.
+Rudolf uses a version number in the form `major.minor.rev` for all sections inside the wire-format for every document. The revision component is optional.
 
 #### Versioning for Rudolf wire-format
 ```
   major.minor[.rev]
 ```
 
-`rev` is incremented for errata corrections and editorial fixes that do not change wire behavior or add features. An omitted `rev` is equivalent to `rev = 0`, and a `major` or `minor` bump resets the revision.
+`rev` is incremented for errata corrections and editorial fixes that do not change wire behavior or add features.
 
 #### Versioning inside Rudolf libraries
 Libraries maintain their own versioning schema, whichever best applicable for the ecosystem it is built in.
