@@ -9,7 +9,7 @@ namespace Tanuden.Rudolf;
 /// </summary>
 public class InputCommand
 {
-  /// <summary>RUDOLF schema version this command conforms to.</summary>
+  /// <summary>Rudolf schema version this command conforms to.</summary>
   public string SchemaVersion = Constants.SchemaVersion;
 
   /// <summary>Document discriminator. Always <c>"InputCommand"</c>.</summary>

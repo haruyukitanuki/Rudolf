@@ -11,7 +11,7 @@ namespace Tanuden.Rudolf;
 /// </summary>
 public class OutputDataFrame
 {
-  /// <summary>RUDOLF schema version this frame conforms to (see <see cref="Constants.SchemaVersion" />).</summary>
+  /// <summary>Rudolf schema version this frame conforms to (see <see cref="Constants.SchemaVersion" />).</summary>
   public string SchemaVersion = Constants.SchemaVersion;
 
   /// <summary>Document discriminator. Always <c>"OutputDataFrame"</c>.</summary>

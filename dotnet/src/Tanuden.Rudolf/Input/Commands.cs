@@ -6,11 +6,20 @@ namespace Tanuden.Rudolf.Input;
 public class SetNotchCommand : Command
 {
   /// <summary>Reserved emergency sentinel; any <see cref="Value" /> &lt;= <c>EB</c> is treated as Emergency regardless of <see cref="Relative" />.</summary>
-  public const int EB = -100;
+  public const int EB = -999;
 
   /// <summary>
-  ///   When <see cref="Relative" /> is false (absolute): signed combined notch: 0=N, +n=Pn,
-  ///   -1=抑速, -2..=B1... When <see cref="Relative" /> is true: a signed step delta.
+  ///   SetNotch always targets a single-handle mascon.
+  ///   When <see cref="Relative" /> is false (absolute): 0 = N; positive values are power
+  ///   (+1..+powerNotches notched, or +1..+100 percent when <c>powerNotches = 0</c>); negative values are
+  ///   the brake side of the single handle. <c>bHoldingBrakeNotches</c> reserves -1..-b for holding-brake
+  ///   positions; service brake values start at -(b+1) (-(b+1) = B1 or 1%, through -(b+100) = 100% when
+  ///   <c>brakeNotches = 0</c>).
+  ///   When <see cref="Relative" /> is true: a signed delta in the same units.
+  ///   Power-handle holding positions (<c>pHoldingBrakeNotches</c>) are ignored by SetNotch and remain
+  ///   exclusive to SetPowerNotch.
+  ///   Holding-brake counts and negative values are reserved for HMI notch selection and MUST NOT be
+  ///   repurposed.
   ///   Any value &lt;= <see cref="EB" /> is Emergency regardless of <see cref="Relative" />.
   /// </summary>
   public int Value;
@@ -24,8 +33,9 @@ public class SetPowerNotchCommand : Command
 {
   /// <summary>
   /// 0 = neutral.
-  /// Positive integers are P1, P2, ... up to the vehicle's max.
-  /// Negative integers may have sim-specific uses (e.g., TRAIN CREW 抑速).
+  /// Positive integers are P1, P2, ... up to the vehicle's capability.
+  /// When <c>powerNotches = 0</c>, nonnegative values are an integer 0 to 100 giving the requested percentage applied.
+  /// Negative values -1..-pHoldingBrakeNotches select power-handle holding-brake positions.
   /// </summary>
   public int Value;
 }
@@ -35,8 +45,9 @@ public class SetBrakeNotchCommand : Command
 {
   /// <summary>
   /// 0 = release.
-  /// Positive integers are B1, B2, ... up to EB.
-  /// Negative integers may have sim-specific uses.
+  /// Positive integers are service brake B1, B2, ... up to the vehicle's max.
+  /// Negative values -1..-bHoldingBrakeNotches select brake-handle holding-brake positions.
+  /// When <c>brakeNotches = 0</c>, nonnegative values are an integer 0 to 100 giving the requested percentage applied.
   /// </summary>
   public int Value;
 }
@@ -44,7 +55,11 @@ public class SetBrakeNotchCommand : Command
 /// <summary>Set the Service Application Pressure on a self-lapping brake handle (SAP/自弁).</summary>
 public class SetBrakeSAPCommand : Command
 {
-  /// <summary>kPa; 0-400 = service, 410 = emergency.</summary>
+  /// <summary>
+  /// Pressure target in kPa: <c>0</c> is the minimum; service pressure runs from 0 to
+  /// <see cref="Tanuden.Rudolf.Profile.VehicleCapabilities.SapMaxServicePressure" /> and emergency is
+  /// <see cref="Tanuden.Rudolf.Profile.VehicleCapabilities.SapEbPressure" />, per vehicle capabilities.
+  /// </summary>
   public double KPa;
 }
 

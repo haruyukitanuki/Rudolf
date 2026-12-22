@@ -38,8 +38,8 @@ public class CommandJsonConverter : JsonConverter<Command>
     {
       var command = Deserialize<SetBrakeSAPCommand>(raw, options);
 
-      if (command.KPa < 0 || (command.KPa > 400 && command.KPa < 410) || command.KPa > 410)
-        throw new ArgumentOutOfRangeException("KPa", command.KPa, "KPa must be in the range 0..400 or 410.");
+      if (command.KPa < 0)
+        throw new ArgumentOutOfRangeException("KPa", command.KPa, "KPa must be non-negative; vehicle capabilities define the upper and emergency pressures.");
       
       return command;
     }

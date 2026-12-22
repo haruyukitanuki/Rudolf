@@ -1,4 +1,4 @@
-# Rudolf v1.1仕様書
+# Rudolf v2.0仕様書
 
 [English](./rudolf-spec.md) | **日本語**
 
@@ -29,7 +29,7 @@ Rudolfは3種類のドキュメントを定義します。いずれもJSON形式
 
 すべてのドキュメントは共通して次のフィールドを持ちます。
 
-- `schemaVersion: string`：Rudolf仕様のバージョン。現行バージョンは `"1.1"`。
+- `schemaVersion: string`：Rudolf仕様のバージョン。現行バージョンは `"2.0"`。
 - `kind: 'SimulatorProfile' | 'OutputDataFrame' | 'InputCommand'`：ドキュメント種別の判別子。
 - `scenarioId: string`：1つのプレイセッションに属するすべてのドキュメントを紐付ける識別子。同一セッション内では、SimulatorProfile、そのシナリオ内のすべてのOutputDataFrame、およびそれらを対象とするすべてのInputCommandで同一の `scenarioId` が使用されます。ゲーム内でロードされた現在のシナリオセッションに対して一意である限り、この値のフォーマットは任意です。
 - `sentAt: string`：プロデューサー側におけるISO 8601形式のタイムスタンプ。タイムゾーン指定子を含めなければなりません（MUST）。
@@ -127,7 +127,7 @@ InputCommand = { schemaVersion, kind, scenarioId, sentAt, sequenceNumber, comman
 
 ```json
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "2.0",
   "kind": "SimulatorProfile",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:18:18.3444612+00:00",
@@ -212,11 +212,16 @@ InputCommand = { schemaVersion, kind, scenarioId, sentAt, sequenceNumber, comman
       "masconType": "OneHandle",
       "masconBrakeType": "Notched",
       "powerNotches": 5,
+      "pHoldingBrakeNotches": 0,
       "brakeNotches": 8,
+      "bHoldingBrakeNotches": 0,
       "ebNotch": -8,
-      "holdingBrakeNotches": 0,
       "cpStartPressure": 750,
-      "cpStopPressure": 880
+      "cpStopPressure": 880,
+      "cpGaugeMinPressure": 0,
+      "cpGaugeMaxPressure": 1000,
+      "sapEbPressure": 410,
+      "sapMaxServicePressure": 400
     }
   },
   "capabilities": {
@@ -329,11 +334,16 @@ InputCommand = { schemaVersion, kind, scenarioId, sentAt, sequenceNumber, comman
 
 - `masconType`：マスコンのハンドル方式。`'OneHandle' | 'TwoHandle' | null`（MasconType）。
 - `masconBrakeType`：ブレーキハンドルの動作方式。`'Notched' | 'LapCapable' | 'Continuous' | null`（MasconBrakeType）。`LapCapable` は重なり位置（ラップ）を持つ制御（連続制御を含意）、`Continuous` は重なり位置を持たない無段階（直通空気ブレーキなど）のハンドルです。
-- `powerNotches`：力行ノッチ段数（例：P1〜P5なら5）。不明な場合は `null`。
-- `brakeNotches`：常用ブレーキノッチ段数（例：B1〜B7なら7）。不明な場合は `null`。
+- `powerNotches`：力行ノッチ段数（例：P1〜P5なら5）。`0` は無段階の力行ハンドルを意味し、不明な場合は `null`。
+- `pHoldingBrakeNotches`：負の力行ハンドル範囲（`powerNotch = -1..-pHoldingBrakeNotches`）にある抑速ブレーキ位置の段数。Nおよび力行適用より前に位置します。`0` はなし、`null` は不明です。`powerNotches = 0` の場合も、負の力行位置は `0..100` のパーセント値と共存します。
+- `brakeNotches`：常用ブレーキノッチ段数（例：B1〜B7なら7）。`0` は無段階のブレーキハンドルを意味し、不明な場合は `null`。
+- `bHoldingBrakeNotches`：負のブレーキハンドル範囲にある抑速ブレーキ位置の段数。Nの後、ブレーキ適用位置の直前に位置します。`0` はなし、`null` は不明です。通常は `0` または `1` ですが、任意の非負整数を指定できます。
 - `ebNotch`：SetNotchエンコーディングにおいて非常ブレーキ（EB）を表す符号付きノッチ値（例：`-8`、センチネル値ではない）。不明な場合は `null`。
-- `holdingBrakeNotches`：抑速ブレーキのノッチ段数。備えていない場合は `0`、不明な場合は `null`。
-- `cpStartPressure`／`cpStopPressure`：空気圧縮機（コンプレッサー）の起動／停止圧力（kPa）。不明な場合は `null`。
+- `cpStartPressure`／`cpStopPressure`：空気圧縮機（コンプレッサー）の起動／停止圧力（kPa）。自動空気圧縮機を使用しない列車では `-1`。不明な場合は `null`。
+- `cpGaugeMinPressure`／`cpGaugeMaxPressure`：HMI上でCP圧力計を描画するための最小／最大圧力（kPa）。それぞれ不明な場合は `null`。
+- `sapEbPressure`／`sapMaxServicePressure`：SAPの非常ブレーキ圧力／SAPの常用ブレーキ最大圧力（kPa）。`0` がつねに最小値であり、固定の圧力値は規定しません（`410` は説明用の例にすぎません）。不明な場合は `null`。
+
+`pHoldingBrakeNotches`、`bHoldingBrakeNotches`、および負の `powerNotch` / `brakeNotch` 値は、HMIが選択中のノッチを表示するために使用するため、抑速ブレーキのノッチ選択専用として予約されます。他の意味に転用してはなりません（MUST NOT）。
 
 ### 4.4 `capabilities`
 
@@ -411,7 +421,7 @@ InputCommand = { schemaVersion, kind, scenarioId, sentAt, sequenceNumber, comman
 
 ```jsonc
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "2.0",
   "kind": "OutputDataFrame",
   "scenarioId": "...",
   "sentAt": "2026-06-25T14:23:17.250Z",
@@ -597,8 +607,8 @@ const distanceToNext =
 
 ```jsonc
 {
-  "powerNotch": 2, // TCのPノッチ / BVEのHandles.PowerNotch
-  "brakeNotch": 0, // TCのBノッチ / BVEのHandles.BrakeNotch
+  "powerNotch": 2, // TCのPノッチ / BVEのHandles.PowerNotch：無段階の場合は0〜100のパーセント値、負値は力行ハンドルの抑速ブレーキ位置
+  "brakeNotch": 0, // TCのBノッチ / BVEのHandles.BrakeNotch：無段階の場合は0〜100のパーセント値、負値はブレーキハンドルの抑速ブレーキ位置
   "reverser": 1, // int：-1=後進、0=中立、1=前進
   "ato": null, // { active: bool, notch: int | null } | null
   "tasc": null, // { active: bool, notch: int | null, inching: bool } | null
@@ -606,10 +616,55 @@ const distanceToNext =
 }
 ```
 
+- 無段階のハンドルでは、抑速ブレーキ位置以外の `powerNotch` または `brakeNotch` は、適用率を表す `0` から `100` までの整数を報告します（`0` = 緩解、`100` = 最大適用）。
+- 負の `powerNotch` 値 `-1..-pHoldingBrakeNotches` は力行ハンドルの抑速ブレーキ位置を表し、Nおよび力行適用より前に位置します。
+- 負の `brakeNotch` 値 `-1..-bHoldingBrakeNotches` はブレーキハンドルの抑速ブレーキ位置を表し、Nの後、ブレーキ適用位置の直前に位置します。正の `brakeNotch` 値は常用ブレーキノッチまたはパーセント値であり、`bHoldingBrakeNotches` によるずれはありません。
 - `ato` は、列車で自動列車運転装置（ATO）が作動している場合に非nullになります。`notch`（省略可能）はATOが指示しているノッチ段数です。
 - `tasc`（定位置停止装置）は、次の停車に向けてTASCが作動している場合に非nullになります。`active` はTASCがブレーキ出力を制御している場合にtrueとなり、`inching` はTASCが最終の低速位置合わせ段階（停止目標に合わせる小刻みな微調整）にある場合にtrueとなります。`notch`（省略可能）はTASCが指示しているノッチ段数です。
 
 注意：`reverser` は `-1 = 後進、0 = 中立、1 = 前進` という規約のintです。TRAIN CREWはこの範囲外の値をネイティブに出力することがあります（例：`-2` は実車の逆転器には存在しないブレーキ優先セレクターの切り替え）。Rudolfのアダプターは、こうした非標準の値をそのまま通すのではなく、最も近い本来の逆転器位置へクランプしなければなりません（MUST。または省略／直前の値を保持）。コンシューマーは、レバーサー位置がつねに `{-1, 0, 1}` のいずれかであると仮定してよいものとします（MAY）。
+
+#### 生のノッチ値
+
+シングルハンドル式マスコン（`pHoldingBrakeNotches = 0`、`bHoldingBrakeNotches = 1`、P5、B7）：
+
+| 位置 | 値  | `controllers` フィールド |
+| ---- | --- | ----------------------- |
+| B7   | 7   | `brakeNotch`            |
+| B6   | 6   | `brakeNotch`            |
+| B5   | 5   | `brakeNotch`            |
+| B4   | 4   | `brakeNotch`            |
+| B3   | 3   | `brakeNotch`            |
+| B2   | 2   | `brakeNotch`            |
+| B1   | 1   | `brakeNotch`            |
+| 抑速 | -1  | `brakeNotch`            |
+| N    | 0   | `powerNotch`、`brakeNotch` |
+| P1   | 1   | `powerNotch`            |
+| P2   | 2   | `powerNotch`            |
+| P3   | 3   | `powerNotch`            |
+| P4   | 4   | `powerNotch`            |
+| P5   | 5   | `powerNotch`            |
+
+力行ハンドルに手動抑速ブレーキを持つツーハンドル式マスコン（`pHoldingBrakeNotches = 2`、`bHoldingBrakeNotches = 0`、P5、B7）：
+
+| ハンドル     | 位置  | 値  | `controllers` フィールド |
+| ------------ | ----- | --- | ----------------------- |
+| ブレーキハンドル | B7 | 7  | `brakeNotch`            |
+| ブレーキハンドル | B6 | 6  | `brakeNotch`            |
+| ブレーキハンドル | B5 | 5  | `brakeNotch`            |
+| ブレーキハンドル | B4 | 4  | `brakeNotch`            |
+| ブレーキハンドル | B3 | 3  | `brakeNotch`            |
+| ブレーキハンドル | B2 | 2  | `brakeNotch`            |
+| ブレーキハンドル | B1 | 1  | `brakeNotch`            |
+| ブレーキハンドル | N  | 0  | `brakeNotch`            |
+| 力行ハンドル | 抑速2 | -2 | `powerNotch`            |
+| 力行ハンドル | 抑速1 | -1 | `powerNotch`            |
+| 力行ハンドル | N   | 0  | `powerNotch`            |
+| 力行ハンドル | P1  | 1  | `powerNotch`            |
+| 力行ハンドル | P2  | 2  | `powerNotch`            |
+| 力行ハンドル | P3  | 3  | `powerNotch`            |
+| 力行ハンドル | P4  | 4  | `powerNotch`            |
+| 力行ハンドル | P5  | 5  | `powerNotch`            |
 
 ### 5.6 `doors`
 
@@ -943,7 +998,7 @@ BVEアダプターは、出力時に `Section.CurrentSignalIndex` へ `+1` を�
 
 ```jsonc
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "2.0",
   "kind": "InputCommand",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-06-25T14:23:17.350Z",
@@ -961,10 +1016,10 @@ BVEアダプターは、出力時に `Section.CurrentSignalIndex` へ `+1` を�
 
 | 種別            | ペイロード                                        | 意味・動作                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SetNotch`      | `{ value: int, relative?: bool }`                 | ワンハンドル車用の統合ノッチ（総括ノッチ）。`relative`（デフォルト `false`）= 絶対指定：valueは統合ノッチ値（0=N、+n=Pn、-1=抑速、-2…=B1…）。`relative: true` = 符号付きステップ差分指定。いずれの場合も、`value <= -100`（センチネル定数 `EB = -100`）は非常ブレーキを表し、車両形式に依存せず、従来のハードコードされた -8 に取って代わります。利用可能であればワンハンドル車用のシミュレーター固有ネイティブ関数を実行し、そうでなければ力行とブレーキを個別に、正またはゼロの位置のみを使用して設定します。 |
-| `SetPowerNotch` | `{ value: int }`                                  | ツーハンドル車用の力行ハンドル位置（int）：正 = 力行ノッチ、0 = 力行オフ、負 = シミュレーター固有（例：TRAIN CREWの抑速）。                                                                                                                                                                                                                                                                                                                                                                                     |
-| `SetBrakeNotch` | `{ value: int }`                                  | ツーハンドル車用のブレーキハンドル位置（int）：正 = ブレーキノッチ、0 = ブレーキ緩解、負 = シミュレーター固有。                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `SetBrakeSAP`   | `{ kPa: double }`                                 | 電磁直通ブレーキ（SAP）の目標圧力値。0〜400 = 常用ブレーキ、410 = 非常ブレーキ。それ以外のすべての値は拒否されなければなりません（MUST）。                                                                                                                                                                                                                                                                                                                                                                      |
+| `SetNotch`      | `{ value: int, relative?: bool }`                 | シングルハンドル式マスコン用の統合ノッチ。`relative`（デフォルト `false`）= 絶対指定：`0` = N、正の値は力行（`+1..+powerNotches` がノッチ、`powerNotches = 0` の場合は `+1..+100` がパーセント）、負の値はシングルハンドルのブレーキ側です。`bHoldingBrakeNotches` は `-1..-b` を抑速ブレーキ位置として予約し、常用ブレーキ値は `-(b+1)` から始まります（`-(b+1)` = B1 または 1%、`brakeNotches = 0` の場合は `-(b+100)` = 100%）。`relative: true` = 同じ単位の符号付き差分。`SetNotch` は力行ハンドルの抑速ブレーキ位置（`pHoldingBrakeNotches`）を無視します。これらは `SetPowerNotch` 専用のままです。いずれの場合も、`value <= -999`（センチネル定数 `EB = -999`）は非常ブレーキを表し、車両形式に依存せず、従来のハードコードされた -8 に取って代わります。利用可能であればシングルハンドル車用のシミュレーター固有ネイティブ関数を実行し、そうでなければ力行とブレーキを個別に、正またはゼロの位置のみを使用して設定します。 |
+| `SetPowerNotch` | `{ value: int }`                                  | ツーハンドル車用の力行ハンドル位置（int）：正 = 力行ノッチ、0 = 力行オフ、負の値 `-1..-pHoldingBrakeNotches` = 力行ハンドルの抑速ブレーキ位置（例：TRAIN CREWの抑速）。`powerNotches = 0` の場合、非負の 0〜100 の整数が要求する適用率を表します。 |
+| `SetBrakeNotch` | `{ value: int }`                                  | ツーハンドル車用のブレーキハンドル位置（int）：正 = 常用ブレーキノッチ、0 = ブレーキ緩解、負の値 `-1..-bHoldingBrakeNotches` = ブレーキハンドルの抑速ブレーキ位置。`brakeNotches = 0` の場合、非負の 0〜100 の整数が要求する適用率を表します。 |
+| `SetBrakeSAP`   | `{ kPa: double }`                                 | 電磁直通ブレーキ（SAP）の目標圧力値。常用ブレーキは `0` から `sapMaxServicePressure` まで、非常ブレーキは `sapEbPressure` です（例示の `410` は説明用にすぎません）。それ以外の値は車両の機能に従って拒否されなければなりません（MUST）。 |
 | `SetReverser`   | `{ value: int }`                                  | レバーサー（逆転器）位置。`-1` = 後進、`0` = 中立、`1` = 前進。この範囲外の値を持つコマンドは拒否されなければなりません（MUST）。                                                                                                                                                                                                                                                                                                                                                                               |
 | `SetButton`     | `{ action: string, state: bool }`                 | 汎用ボタン操作。`action` は `VehicleAction`（§6.2）または `GameAction`（§6.3）の名前、あるいはカスタムアクション文字列です。カスタム／仕様外のアクションは検証なしのパススルーとして扱われ、`capabilities['input.button.<action>']` によって有効化されます。                                                                                                                                                                                                                                                    |
 | `SetWiper`      | `{ state: 'Off'\|'Intermittent'\|'Low'\|'High' }` | ワイパー位置。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -975,9 +1030,35 @@ BVEアダプターは、出力時に `Section.CurrentSignalIndex` へ `+1` を�
 
 プロデューサーは、未知のコマンドを受信した場合は例外（または使用するプログラミング言語における最も近い同等の処理）をスローしなければなりません（MUST）。
 
-> **`SetNotch` の非常ブレーキセンチネル**：予約された定数 `EB = -100`（`value <= -100` のすべて）は、`relative` の指定にかかわらず非常ブレーキを要求します。生のリテラル値よりもこの定数の使用を推奨します。これは車両形式に依存せず、従来のハードコードされた `-8` に取って代わるものです。
+> **`SetNotch` の非常ブレーキセンチネル**：予約された定数 `EB = -999`（`value <= -999` のすべて）は、`relative` の指定にかかわらず非常ブレーキを要求します。
 >
 > **カスタム `SetButton` アクション**：`VehicleAction`（§6.2）および `GameAction`（§6.3）は、そのメンバー名がそのまま `action` 文字列にシリアライズされる仕様上の語彙です。この語彙に含まれないアクションは、同一の文字列フィールドを介してカスタムアクションとして扱われ、シミュレーター側は `capabilities['input.button.<action>']` で対応を宣言します。
+
+#### SetNotch のマッピング例
+
+`powerNotches = 5`、`brakeNotches = 7`、`bHoldingBrakeNotches = 1` のシングルハンドル式マスコン：
+
+| `SetNotch.value` | 結果 |
+| ---------------- | ---- |
+| `-999` 以下 | 非常ブレーキ（`EB` センチネル） |
+| `-8` | B7 |
+| `-7` | B6 |
+| `-6` | B5 |
+| `-5` | B4 |
+| `-4` | B3 |
+| `-3` | B2 |
+| `-2` | B1 |
+| `-1` | 抑速 |
+| `0` | N |
+| `1` | P1 |
+| `2` | P2 |
+| `3` | P3 |
+| `4` | P4 |
+| `5` | P5 |
+
+`SetPowerNotch` と `SetBrakeNotch` は §5.5 の生のノッチ値に従います。`SetNotch` は、上記の表に示すように、物理的なシングルハンドル式マスコンのマッピングに正確に従います。
+
+`bHoldingBrakeNotches` が 1 より大きい場合、抑速ブレーキ位置はすべて N と B1 の間に位置します。たとえば `bHoldingBrakeNotches = 2` の場合、`SetNotch.value` の `-1` と `-2` が抑速ブレーキ位置を選択し、B1 は `-3` から始まります。
 
 ### 6.2 VehicleAction 列挙型
 
@@ -1042,7 +1123,7 @@ Rudolfはドキュメントのデータ構造を定義しますが、**トラン
 
 ```json
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "2.0",
   "kind": "SimulatorProfile",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:18:18.3444612+00:00",
@@ -1143,11 +1224,16 @@ Rudolfはドキュメントのデータ構造を定義しますが、**トラン
       "masconType": "OneHandle",
       "masconBrakeType": "Notched",
       "powerNotches": 5,
+      "pHoldingBrakeNotches": 0,
       "brakeNotches": 8,
+      "bHoldingBrakeNotches": 0,
       "ebNotch": -8,
-      "holdingBrakeNotches": 0,
       "cpStartPressure": 750,
-      "cpStopPressure": 880
+      "cpStopPressure": 880,
+      "cpGaugeMinPressure": 0,
+      "cpGaugeMaxPressure": 1000,
+      "sapEbPressure": 410,
+      "sapMaxServicePressure": 400
     }
   },
   "capabilities": {
@@ -1190,7 +1276,7 @@ Rudolfはドキュメントのデータ構造を定義しますが、**トラン
 
 ```json
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "2.0",
   "kind": "OutputDataFrame",
   "scenarioId": "51a35aec-d930-455f-a8fa-58f686f87254",
   "sentAt": "2026-07-02T20:19:26.6283871+00:00",
@@ -1691,14 +1777,14 @@ Rudolfはドキュメントのデータ構造を定義しますが、**トラン
 
 ```jsonc
 // ブレーキノッチをB3へ
-{ "schemaVersion": "1.1", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1042,
+{ "schemaVersion": "2.0", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1042,
   "command": { "kind": "SetBrakeNotch", "value": 3 } }
 
 // 空笛を押す
-{ "schemaVersion": "1.1", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1043,
+{ "schemaVersion": "2.0", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1043,
   "command": { "kind": "SetButton", "action": "HornAir", "state": true } }
 
 // 空笛を離す
-{ "schemaVersion": "1.1", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1044,
+{ "schemaVersion": "2.0", "kind": "InputCommand", "scenarioId": "...", "sentAt": "...", "sequenceNumber": 1044,
   "command": { "kind": "SetButton", "action": "HornAir", "state": false } }
 ```
