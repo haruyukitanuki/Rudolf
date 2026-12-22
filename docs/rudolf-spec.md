@@ -1015,10 +1015,10 @@ All commands are discriminated by `command.kind`. The set:
 
 | Kind            | Payload                                           | Semantics                                                                                                                                                                                                                                                                     |
 | --------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SetNotch`      | `{ value: int, relative?: bool }`                 | Combined notch for one-handle vehicles. `relative` (default `false`) = absolute: value is the combined notch (0=N, +n=Pn, -1=抑速, -2…=B1…). `relative: true` = signed step delta. Either way, `value <= -100` (sentinel `EB = -100`) is Emergency, train-agnostic, supersedes the old hardcoded -8. Run native sim-specific function for one-handle vehicles if available, otherwise set power and brake separately, using only positive or zero positions. |
-| `SetPowerNotch` | `{ value: int }`                                  | Power handle position (int) for two-handle vehicles: positive = power notches, 0 = cut power, negative = sim-specific (e.g., TRAIN CREW 抑速).                                                                                                                                                                                                                                                       |
-| `SetBrakeNotch` | `{ value: int }`                                  | Brake handle position (int) for two-handle vehicles: positive = brake notches, 0 = release brakes, negative = sim-specific.                                                                                                                                                                                                                                                        |
-| `SetBrakeSAP`   | `{ kPa: double }`                                 | Electromagnetic direct brake SAP pressure target. 0-400 = service, 410 = emergency. All other values MUST be rejected.                                                                                                                                                                                           |
+| `SetNotch`      | `{ value: int, relative?: bool }`                 | Combined notch for a single-handle mascon. `relative` (default `false`) = absolute: `0` = N; positive values are power (`+1..+powerNotches` notched, `+1..+100` percent when `powerNotches = 0`); negative values are the brake side of the single handle. `bHoldingBrakeNotches` reserves `-1..-b` for holding-brake positions; service brake values start at `-(b+1)` (`-(b+1)` = B1 or 1%, through `-(b+100)` = 100% when `brakeNotches = 0`). `relative: true` = signed delta in the same units. `SetNotch` ignores power-handle holding positions (`pHoldingBrakeNotches`); those remain exclusive to `SetPowerNotch`. Any `value <= -999` (sentinel `EB = -999`) is Emergency, train-agnostic, and supersedes the old hardcoded -8. Run a native sim-specific function for single-handle vehicles if available; otherwise set power and brake separately using only positive or zero positions. |
+| `SetPowerNotch` | `{ value: int }`                                  | Power handle position (int) for two-handle vehicles: positive = power notches, 0 = cut power, negative values `-1..-pHoldingBrakeNotches` = power-handle holding-brake positions (e.g. TRAIN CREW 抑速). When `powerNotches = 0`, nonnegative values 0 to 100 give the requested percentage applied. |
+| `SetBrakeNotch` | `{ value: int }`                                  | Brake handle position (int) for two-handle vehicles: positive = service brake notches, 0 = release brakes, negative values `-1..-bHoldingBrakeNotches` = brake-handle holding-brake positions. When `brakeNotches = 0`, nonnegative values 0 to 100 give the requested percentage applied. |
+| `SetBrakeSAP`   | `{ kPa: double }`                                 | Electromagnetic direct brake SAP pressure target. Service pressure covers `0` to `sapMaxServicePressure`; emergency is `sapEbPressure` (e.g. `410`, illustrative only). Other values MUST be rejected according to vehicle capabilities. |
 | `SetReverser`   | `{ value: int }`                                  | Reverser position. `-1` = Reverse, `0` = Neutral, `1` = Forward. Command with a value outside this range MUST be rejected.                                                                                                                                                                  |
 | `SetButton`     | `{ action: string, state: bool }`                 | Generic button. `action` is a `VehicleAction` (§6.2) or `GameAction` (§6.3) name, or a custom action string. Custom/non-spec actions are unvalidated passthrough, gated by `capabilities['input.button.<action>']`.                                                           |
 | `SetWiper`      | `{ state: 'Off'\|'Intermittent'\|'Low'\|'High' }` | Wiper position.                                                                                                                                                                                                                                                               |
@@ -1029,9 +1029,35 @@ Producers MUST set fields described as such; OPTIONAL fields use a `default beha
 
 Producers MUST throw an exception (or closest equivalent for the programming language used) when receiving an unknown command.
 
-> **`SetNotch` Emergency sentinel.** The reserved constant `EB = -100` (any `value <= -100`) requests Emergency regardless of `relative`. Prefer the constant over a bare literal; it is train-agnostic and supersedes the old hardcoded `-8`.
+> **`SetNotch` Emergency sentinel.** The reserved constant `EB = -999` (any `value <= -999`) requests Emergency regardless of `relative`.
 >
 > **Custom `SetButton` actions.** `VehicleAction` (§6.2) and `GameAction` (§6.3) are the spec vocabularies whose members serialize to the `action` string. Actions outside that vocabulary travel through the same string field via a separate custom-action method, and are unvalidated passthrough; a sim declares support with `capabilities['input.button.<action>']`.
+
+#### SetNotch example mapping
+
+Single-handle mascon with `powerNotches = 5`, `brakeNotches = 7`, and `bHoldingBrakeNotches = 1`:
+
+| `SetNotch.value` | Result |
+| ---------------- | ------ |
+| `-999` or lower | Emergency (`EB` sentinel) |
+| `-8` | B7 |
+| `-7` | B6 |
+| `-6` | B5 |
+| `-5` | B4 |
+| `-4` | B3 |
+| `-3` | B2 |
+| `-2` | B1 |
+| `-1` | 抑速 |
+| `0` | N |
+| `1` | P1 |
+| `2` | P2 |
+| `3` | P3 |
+| `4` | P4 |
+| `5` | P5 |
+
+`SetPowerNotch` and `SetBrakeNotch` follow the raw notch values in §5.5. `SetNotch` follows the physical single-handle mascon mapping exactly, as shown in the table above.
+
+When `bHoldingBrakeNotches` is greater than 1, all holding-brake positions sit between N and B1. For example, with `bHoldingBrakeNotches = 2`, `SetNotch.value` values `-1` and `-2` select holding-brake positions, and B1 starts at `-3`.
 
 ### 6.2 VehicleAction enum
 
