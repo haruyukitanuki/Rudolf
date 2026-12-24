@@ -15,12 +15,14 @@ public class Controllers
   public int PowerNotch;
 
   /// <summary>
-  ///  Current brake notch. For unnotched handles (<c>brakeNotches = 0</c>) non-holding values are an
-  ///  integer 0 to 100 giving the percentage applied (0 released, 100 full application). Negative values
-  ///  <c>-1..-bHoldingBrakeNotches</c> represent brake-handle holding-brake positions, after N and just
-  ///  before brake application. Positive values are service brake notches or percentages and are not
-  ///  shifted by <c>bHoldingBrakeNotches</c>. Holding-brake counts and negative values are reserved for
-  ///  HMI notch selection and MUST NOT be repurposed.
+  ///  Current raw brake notch; producers preserve raw values. For unnotched handles
+  ///  (<c>brakeNotches = 0</c>), non-holding service values are an integer 0 to 100 giving the
+  ///  percentage applied (0 released, 100 full application), and EB is 101. Raw values &gt;=
+  ///  <c>vehicle.capabilities.ebNotch</c> represent EB. Positive values below <c>ebNotch</c> are
+  ///  service brake notches or percentages and are not shifted by <c>bHoldingBrakeNotches</c>.
+  ///  Negative values <c>-1..-bHoldingBrakeNotches</c> represent brake-handle holding-brake positions,
+  ///  after N and just before brake application. Holding-brake counts and negative values are reserved
+  ///  for HMI notch selection and MUST NOT be repurposed.
   ///  See <see cref="Tanuden.Rudolf.Profile.VehicleCapabilities" />.
   /// </summary>
   public int BrakeNotch;
