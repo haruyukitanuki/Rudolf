@@ -43,11 +43,15 @@ public class SetPowerNotchCommand : Command
 /// <summary>Set the brake notch (two-handle vehicles).</summary>
 public class SetBrakeNotchCommand : Command
 {
+  /// <summary>Reserved emergency sentinel; <see cref="Value" /> equal to <c>EB</c> (999) selects Emergency regardless of train type.</summary>
+  public const int EB = 999;
+
   /// <summary>
   /// 0 = release.
-  /// Positive integers are service brake B1, B2, ... up to the vehicle's max.
+  /// Positive integers (other than 999) are service brake B1, B2, ... up to the vehicle's max.
   /// Negative values -1..-bHoldingBrakeNotches select brake-handle holding-brake positions.
-  /// When <c>brakeNotches = 0</c>, nonnegative values are an integer 0 to 100 giving the requested percentage applied.
+  /// When <c>brakeNotches = 0</c>, nonnegative values are an integer 0 to 100 giving the requested percentage applied (except 999 for EB).
+  /// Value 999 (<see cref="EB" />) selects Emergency regardless of train type.
   /// </summary>
   public int Value;
 }
