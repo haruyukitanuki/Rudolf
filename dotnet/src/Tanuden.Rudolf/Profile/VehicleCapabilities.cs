@@ -28,7 +28,11 @@ public class VehicleCapabilities
   /// </summary>
   public int? PHoldingBrakeNotches;
 
-  /// <summary>Number of service brake notches (e.g. B1..B7 = 7); <c>0</c> means an unnotched brake handle; null when unknown.</summary>
+  /// <summary>
+  ///   Number of service brake notches, excluding <see cref="EbNotch" /> (e.g. B1..B7 = 7 with
+  ///   <c>EbNotch = 8</c>). <c>0</c> means an unnotched brake handle using <c>0..100</c> percentages
+  ///   (with <c>EbNotch = 101</c>); null means unknown.
+  /// </summary>
   public int? BrakeNotches;
 
   /// <summary>
@@ -40,7 +44,9 @@ public class VehicleCapabilities
   public int? BHoldingBrakeNotches;
 
   /// <summary>
-  ///   Signed notch value representing EB in the SetNotch encoding (e.g. <c>-8</c>, NOT the sentinel); null when unknown.
+  ///   Positive integer threshold representing EB for raw brake values (e.g. <c>8</c> for B1..B7 where
+  ///   <c>BrakeNotches = 7</c>, or <c>101</c> for an unnotched handle using <c>0..100</c> percentages).
+  ///   Raw brake values &gt;= <c>EbNotch</c> represent EB; null means unknown.
   /// </summary>
   public int? EbNotch;
 

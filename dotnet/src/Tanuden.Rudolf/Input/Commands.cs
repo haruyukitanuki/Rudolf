@@ -5,7 +5,11 @@ namespace Tanuden.Rudolf.Input;
 /// <summary>Set the combined power/brake notch (single-handle vehicles).</summary>
 public class SetNotchCommand : Command
 {
-  /// <summary>Reserved emergency sentinel; any <see cref="Value" /> &lt;= <c>EB</c> is treated as Emergency regardless of <see cref="Relative" />.</summary>
+  /// <summary>
+  ///   Reserved emergency sentinel (<c>-999</c>). Any <see cref="Value" /> &lt;= <c>EB</c> selects
+  ///   Emergency regardless of <see cref="Relative" />; this sentinel is only a fallback for consumers
+  ///   that do not know <c>ebNotch</c> or want a guaranteed Emergency value.
+  /// </summary>
   public const int EB = -999;
 
   /// <summary>
@@ -14,13 +18,16 @@ public class SetNotchCommand : Command
   ///   (+1..+powerNotches notched, or +1..+100 percent when <c>powerNotches = 0</c>); negative values are
   ///   the brake side of the single handle. <c>bHoldingBrakeNotches</c> reserves -1..-b for holding-brake
   ///   positions; service brake values start at -(b+1) (-(b+1) = B1 or 1%, through -(b+100) = 100% when
-  ///   <c>brakeNotches = 0</c>).
+  ///   <c>brakeNotches = 0</c>). The vehicle EB threshold is <c>-(ebNotch + bHoldingBrakeNotches)</c>,
+  ///   and values at or below it select Emergency.
   ///   When <see cref="Relative" /> is true: a signed delta in the same units.
   ///   Power-handle holding positions (<c>pHoldingBrakeNotches</c>) are ignored by SetNotch and remain
   ///   exclusive to SetPowerNotch.
   ///   Holding-brake counts and negative values are reserved for HMI notch selection and MUST NOT be
   ///   repurposed.
-  ///   Any value &lt;= <see cref="EB" /> is Emergency regardless of <see cref="Relative" />.
+  ///   <see cref="EB" /> (-999) and any value &lt;= -999 still select Emergency regardless of
+  ///   <see cref="Relative" />; the sentinel is only a fallback for consumers that do not know
+  ///   <c>ebNotch</c> or want a guaranteed Emergency value.
   /// </summary>
   public int Value;
 
@@ -45,9 +52,11 @@ public class SetBrakeNotchCommand : Command
 {
   /// <summary>
   /// 0 = release.
-  /// Positive integers are service brake B1, B2, ... up to the vehicle's max.
+  /// Raw values &gt;= <c>vehicle.capabilities.ebNotch</c> select Emergency.
+  /// Positive values below <c>ebNotch</c> are service brake notches B1, B2, ...
+  /// When <c>brakeNotches = 0</c>, nonnegative service values are an integer 0 to 100 giving the
+  /// requested percentage applied, and EB is 101.
   /// Negative values -1..-bHoldingBrakeNotches select brake-handle holding-brake positions.
-  /// When <c>brakeNotches = 0</c>, nonnegative values are an integer 0 to 100 giving the requested percentage applied.
   /// </summary>
   public int Value;
 }

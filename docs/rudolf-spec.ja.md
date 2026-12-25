@@ -213,9 +213,9 @@ InputCommand = { schemaVersion, kind, scenarioId, sentAt, sequenceNumber, comman
       "masconBrakeType": "Notched",
       "powerNotches": 5,
       "pHoldingBrakeNotches": 0,
-      "brakeNotches": 8,
+      "brakeNotches": 7,
       "bHoldingBrakeNotches": 0,
-      "ebNotch": -8,
+      "ebNotch": 8,
       "cpStartPressure": 750,
       "cpStopPressure": 880,
       "cpGaugeMinPressure": 0,
@@ -336,9 +336,9 @@ InputCommand = { schemaVersion, kind, scenarioId, sentAt, sequenceNumber, comman
 - `masconBrakeType`：ブレーキハンドルの動作方式。`'Notched' | 'LapCapable' | 'Continuous' | null`（MasconBrakeType）。`LapCapable` は重なり位置（ラップ）を持つ制御（連続制御を含意）、`Continuous` は重なり位置を持たない無段階（直通空気ブレーキなど）のハンドルです。
 - `powerNotches`：力行ノッチの段数（例：P1〜P5なら5）。`0` は無段階の力行ハンドルを表し、不明な場合は `null`。
 - `pHoldingBrakeNotches`：力行ハンドルの負の範囲（`powerNotch = -1..-pHoldingBrakeNotches`）にある抑速ブレーキ位置の段数。Nおよび力行の手前に位置します。抑速ブレーキがない場合は `0`、不明な場合は `null`。`powerNotches = 0` の場合でも、負の力行位置は `0..100` のパーセント値と共存します。
-- `brakeNotches`：常用ブレーキノッチの段数（例：B1〜B7なら7）。`0` は無段階のブレーキハンドルを表し、不明な場合は `null`。
+- `brakeNotches`：常用ブレーキノッチの段数のみを表し、`ebNotch` は含みません。たとえば B1〜B7 を持つ列車の場合、`brakeNotches = 7` で、その後に続く非常ブレーキ（EB）ノッチが `ebNotch = 8` となります。`0` は無段階のブレーキハンドルを表し、不明な場合は `null`。
 - `bHoldingBrakeNotches`：ブレーキハンドルの負の範囲にある抑速ブレーキ位置の段数。Nの後ろ、ブレーキ適用位置の直前に位置します。抑速ブレーキがない場合は `0`、不明な場合は `null`。通常は `0` または `1` ですが、任意の非負整数を指定できます。
-- `ebNotch`：SetNotchエンコーディングにおいて非常ブレーキ（EB）を表す符号付きノッチ値（例：`-8`、センチネル値ではない）。不明な場合は `null`。
+- `ebNotch`：非常ブレーキ（EB）を表す生のブレーキノッチしきい値を示す正の整数。`brakeNotches` は常用ブレーキのみを指し、`ebNotch` は含みません（例：B1〜B7なら `brakeNotches = 7`、`ebNotch = 8`）。無段階ブレーキハンドル（`brakeNotches = 0`）の場合、生の値は `0..100` のパーセント値となり、EBは `100` の次の `ebNotch = 101` として宣言されます。生のブレーキ値（`controllers.brakeNotch` および `SetBrakeNotch`）では、車両形式にかかわらず `ebNotch` 以上の任意の生の値がEBを表し、プロデューサーは生の値をそのまま保持しなければなりません（MUST）。`ebNotch` が `null` の場合、車両ごとのEBしきい値は定義されません。
 - `cpStartPressure`／`cpStopPressure`：空気圧縮機（コンプレッサー）の起動／停止圧力（kPa）。自動空気圧縮機を使用しない列車では `-1`、不明な場合は `null`。
 - `cpGaugeMinPressure`／`cpGaugeMaxPressure`：HMI上でCP圧力計を描画するための最小／最大圧力（kPa）。それぞれ不明な場合は `null`。
 - `sapEbPressure`／`sapMaxServicePressure`：SAPの非常ブレーキ圧力／常用ブレーキ最大圧力（kPa）。最小値はつねに `0` で、固定の圧力値は規定しません（`410` は説明用の例示にすぎません）。不明な場合は `null`。
@@ -608,7 +608,7 @@ const distanceToNext =
 ```jsonc
 {
   "powerNotch": 2, // TCのPノッチ／BVEのHandles.PowerNotch。無段階の場合は0〜100のパーセント値、負値は力行ハンドルの抑速ブレーキ位置
-  "brakeNotch": 0, // TCのBノッチ／BVEのHandles.BrakeNotch。無段階の場合は0〜100のパーセント値、負値はブレーキハンドルの抑速ブレーキ位置
+  "brakeNotch": 0, // TCのBノッチ／BVEのHandles.BrakeNotch。無段階の場合は0〜100のパーセント値、ebNotch以上はEB、負値はブレーキハンドルの抑速ブレーキ位置
   "reverser": 1, // int：-1=後進、0=中立、1=前進
   "ato": null, // { active: bool, notch: int | null } | null
   "tasc": null, // { active: bool, notch: int | null, inching: bool } | null
@@ -616,9 +616,10 @@ const distanceToNext =
 }
 ```
 
-- 無段階のハンドルでは、抑速ブレーキ位置以外の `powerNotch` または `brakeNotch` は、適用率を表す `0` から `100` までの整数値となります（`0` = 緩解、`100` = 最大適用）。
+- 無段階のハンドルでは、抑速ブレーキ位置以外の `powerNotch` および常用ブレーキの `brakeNotch` は、適用率を表す `0` から `100` までの整数値となります（`0` = 緩解、`100` = 常用最大適用）。`brakeNotches = 0` の場合、EBは `100` の次の `ebNotch = 101` として宣言されます。
 - `powerNotch` の負値 `-1..-pHoldingBrakeNotches` は力行ハンドルの抑速ブレーキ位置を表し、Nおよび力行の手前に位置します。
-- `brakeNotch` の負値 `-1..-bHoldingBrakeNotches` はブレーキハンドルの抑速ブレーキ位置を表し、Nの後ろ、ブレーキ適用位置の直前に位置します。正の `brakeNotch` 値は常用ブレーキノッチまたはパーセント値であり、`bHoldingBrakeNotches` によってずれることはありません。
+- `brakeNotch` の負値 `-1..-bHoldingBrakeNotches` は引き続きブレーキハンドルの抑速ブレーキ位置専用として予約されており、Nの後ろ、ブレーキ適用位置の直前に位置します。`ebNotch` 未満の正の `brakeNotch` 値は常用ブレーキノッチまたはパーセント値であり、`bHoldingBrakeNotches` によってずれることはありません。
+- 生のブレーキ値（`controllers.brakeNotch` および `SetBrakeNotch`）では、車両形式にかかわらず `ebNotch` 以上の任意の生の値がEBを表します。プロデューサーは生の値をそのまま保持しなければなりません（MUST）。`ebNotch` が `null` の場合、車両ごとのEBしきい値は定義されません。
 - `ato` は、列車で自動列車運転装置（ATO）が作動している場合に非nullになります。`notch`（省略可能）はATOが指示しているノッチ段数です。
 - `tasc`（定位置停止装置）は、次の停車に向けてTASCが作動している場合に非nullになります。`active` はTASCがブレーキ出力を制御している場合にtrueとなり、`inching` はTASCが最終の低速位置合わせ段階（停止目標に合わせる小刻みな微調整）にある場合にtrueとなります。`notch`（省略可能）はTASCが指示しているノッチ段数です。
 
@@ -626,45 +627,47 @@ const distanceToNext =
 
 #### 生のノッチ値
 
-シングルハンドル式マスコン（`pHoldingBrakeNotches = 0`、`bHoldingBrakeNotches = 1`、P5、B7）：
+シングルハンドル式マスコン（`pHoldingBrakeNotches = 0`、`bHoldingBrakeNotches = 1`、P5、B7、`ebNotch = 8`）：
 
-| 位置 | 値  | `controllers` フィールド |
-| ---- | --- | ----------------------- |
-| B7   | 7   | `brakeNotch`            |
-| B6   | 6   | `brakeNotch`            |
-| B5   | 5   | `brakeNotch`            |
-| B4   | 4   | `brakeNotch`            |
-| B3   | 3   | `brakeNotch`            |
-| B2   | 2   | `brakeNotch`            |
-| B1   | 1   | `brakeNotch`            |
-| 抑速 | -1  | `brakeNotch`            |
-| N    | 0   | `powerNotch`、`brakeNotch` |
-| P1   | 1   | `powerNotch`            |
-| P2   | 2   | `powerNotch`            |
-| P3   | 3   | `powerNotch`            |
-| P4   | 4   | `powerNotch`            |
-| P5   | 5   | `powerNotch`            |
+| 位置 | 値                    | `controllers` フィールド   |
+| ---- | --------------------- | -------------------------- |
+| EB   | `>= ebNotch` (`>= 8`) | `brakeNotch`               |
+| B7   | 7                     | `brakeNotch`               |
+| B6   | 6                     | `brakeNotch`               |
+| B5   | 5                     | `brakeNotch`               |
+| B4   | 4                     | `brakeNotch`               |
+| B3   | 3                     | `brakeNotch`               |
+| B2   | 2                     | `brakeNotch`               |
+| B1   | 1                     | `brakeNotch`               |
+| 抑速 | -1                    | `brakeNotch`               |
+| N    | 0                     | `powerNotch`、`brakeNotch` |
+| P1   | 1                     | `powerNotch`               |
+| P2   | 2                     | `powerNotch`               |
+| P3   | 3                     | `powerNotch`               |
+| P4   | 4                     | `powerNotch`               |
+| P5   | 5                     | `powerNotch`               |
 
-力行ハンドルに手動抑速ブレーキを備えたツーハンドル式マスコン（`pHoldingBrakeNotches = 2`、`bHoldingBrakeNotches = 0`、P5、B7）：
+力行ハンドルに手動抑速ブレーキを備えたツーハンドル式マスコン（`pHoldingBrakeNotches = 2`、`bHoldingBrakeNotches = 0`、P5、B7、`ebNotch = 8`）：
 
-| ハンドル     | 位置  | 値  | `controllers` フィールド |
-| ------------ | ----- | --- | ----------------------- |
-| ブレーキハンドル | B7 | 7  | `brakeNotch`            |
-| ブレーキハンドル | B6 | 6  | `brakeNotch`            |
-| ブレーキハンドル | B5 | 5  | `brakeNotch`            |
-| ブレーキハンドル | B4 | 4  | `brakeNotch`            |
-| ブレーキハンドル | B3 | 3  | `brakeNotch`            |
-| ブレーキハンドル | B2 | 2  | `brakeNotch`            |
-| ブレーキハンドル | B1 | 1  | `brakeNotch`            |
-| ブレーキハンドル | N  | 0  | `brakeNotch`            |
-| 力行ハンドル | 抑速2 | -2 | `powerNotch`            |
-| 力行ハンドル | 抑速1 | -1 | `powerNotch`            |
-| 力行ハンドル | N   | 0  | `powerNotch`            |
-| 力行ハンドル | P1  | 1  | `powerNotch`            |
-| 力行ハンドル | P2  | 2  | `powerNotch`            |
-| 力行ハンドル | P3  | 3  | `powerNotch`            |
-| 力行ハンドル | P4  | 4  | `powerNotch`            |
-| 力行ハンドル | P5  | 5  | `powerNotch`            |
+| ハンドル         | 位置  | 値                    | `controllers` フィールド |
+| ---------------- | ----- | --------------------- | ------------------------ |
+| ブレーキハンドル | EB    | `>= ebNotch` (`>= 8`) | `brakeNotch`             |
+| ブレーキハンドル | B7    | 7                     | `brakeNotch`             |
+| ブレーキハンドル | B6    | 6                     | `brakeNotch`             |
+| ブレーキハンドル | B5    | 5                     | `brakeNotch`             |
+| ブレーキハンドル | B4    | 4                     | `brakeNotch`             |
+| ブレーキハンドル | B3    | 3                     | `brakeNotch`             |
+| ブレーキハンドル | B2    | 2                     | `brakeNotch`             |
+| ブレーキハンドル | B1    | 1                     | `brakeNotch`             |
+| ブレーキハンドル | N     | 0                     | `brakeNotch`             |
+| 力行ハンドル     | 抑速2 | -2                    | `powerNotch`             |
+| 力行ハンドル     | 抑速1 | -1                    | `powerNotch`             |
+| 力行ハンドル     | N     | 0                     | `powerNotch`             |
+| 力行ハンドル     | P1    | 1                     | `powerNotch`             |
+| 力行ハンドル     | P2    | 2                     | `powerNotch`             |
+| 力行ハンドル     | P3    | 3                     | `powerNotch`             |
+| 力行ハンドル     | P4    | 4                     | `powerNotch`             |
+| 力行ハンドル     | P5    | 5                     | `powerNotch`             |
 
 ### 5.6 `doors`
 
@@ -1016,9 +1019,9 @@ BVEアダプターは、出力時に `Section.CurrentSignalIndex` へ `+1` を�
 
 | 種別            | ペイロード                                        | 意味・動作                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SetNotch`      | `{ value: int, relative?: bool }`                 | シングルハンドル式マスコン用の統合ノッチ。`relative`（デフォルト `false`）の場合は絶対指定となり、`0` はN、正の値は力行（`+1..+powerNotches` がノッチ、`powerNotches = 0` の場合は `+1..+100` がパーセント値）、負の値はブレーキ側を表します。`bHoldingBrakeNotches`（以下 `b`）により `-1..-b` が抑速ブレーキ位置として予約され、常用ブレーキ値は `-(b+1)` から始まります（`-(b+1)` がB1または1%、`brakeNotches = 0` の場合は `-(b+100)` が100%）。`relative: true` の場合は同じ単位の符号付き差分です。`SetNotch` は力行ハンドルの抑速ブレーキ位置（`pHoldingBrakeNotches`）を無視し、これらは引き続き `SetPowerNotch` 専用です。`value <= -999`（センチネル定数 `EB = -999`）はいずれの場合も車両形式に依存しない非常ブレーキを表し、従来のハードコードされた -8 に代わります。シミュレーター側にシングルハンドル車用のネイティブ関数がある場合はそれを実行し、ない場合は正またはゼロの位置のみを用いて力行とブレーキを個別に設定します。 |
+| `SetNotch`      | `{ value: int, relative?: bool }`                 | シングルハンドル式マスコン用の統合ノッチ。`relative` が `false`（デフォルト）の場合は絶対指定となり、`0` はN、正の値は力行（`+1..+powerNotches` がノッチ、`powerNotches = 0` の場合は `+1..+100` がパーセント値）、負の値はブレーキ側を表します。`bHoldingBrakeNotches`（以下 `b`）により `-1..-b` が抑速ブレーキ位置として予約され、常用ブレーキ値は `-(b+1)` から始まります（`-(b+1)` がB1または1%、`brakeNotches = 0` の場合は `-(b+100)` が100%）。`ebNotch` が非 `null` の場合、絶対指定コマンドにおける車両の非常ブレーキ（EB）しきい値は `-(ebNotch + bHoldingBrakeNotches)` であり、その値以下の任意の `value` が非常ブレーキを選択します。`ebNotch` が `null` の場合、車両ごとのEBしきい値は定義されません。`relative: true` の場合は同じ単位の符号付き差分です。`SetNotch` は力行ハンドルの抑速ブレーキ位置（`pHoldingBrakeNotches`）を無視し、これらは引き続き `SetPowerNotch` 専用です。既存のセンチネル定数 `EB = -999`（`value <= -999` のすべての値）は、`relative: true` の場合を含め車両形式に依存せず引き続き非常ブレーキを選択しますが、これは `ebNotch` を知らないコンシューマーや固定値を好むコンシューマーが利用できるフォールバック値にすぎず、非常ブレーキを要求する唯一の方法ではありません。シミュレーター側にシングルハンドル車用のネイティブ関数がある場合はそれを実行し、ない場合は正またはゼロの位置のみを用いて力行とブレーキを個別に設定します。 |
 | `SetPowerNotch` | `{ value: int }`                                  | ツーハンドル車用の力行ハンドル位置（int）。正の値は力行ノッチ、0は力行オフ、負の値 `-1..-pHoldingBrakeNotches` は力行ハンドルの抑速ブレーキ位置（例：TRAIN CREWの抑速）を表します。`powerNotches = 0` の場合は、0〜100の非負整数で適用率を指定します。 |
-| `SetBrakeNotch` | `{ value: int }`                                  | ツーハンドル車用のブレーキハンドル位置（int）。正の値は常用ブレーキノッチ、0はブレーキ緩解、負の値 `-1..-bHoldingBrakeNotches` はブレーキハンドルの抑速ブレーキ位置を表します。`brakeNotches = 0` の場合は、0〜100の非負整数で適用率を指定します。 |
+| `SetBrakeNotch` | `{ value: int }`                                  | ツーハンドル車用のブレーキハンドル位置（int）。`ebNotch` 未満の正の値は常用ブレーキノッチ（`brakeNotches = 0` の場合は `1..100` のパーセント値）、`0` はブレーキ緩解、負の値 `-1..-bHoldingBrakeNotches` は引き続きブレーキハンドルの抑速ブレーキ位置専用として予約されています。車両形式にかかわらず `ebNotch` 以上の任意の生の値が非常ブレーキ（EB）を選択し、プロデューサーは生の値をそのまま保持しなければなりません（MUST）。`brakeNotches = 0` の場合、EBは `100` の次の `ebNotch = 101` として宣言されます。`ebNotch` が `null` の場合、車両ごとのEBしきい値は定義されません。 |
 | `SetBrakeSAP`   | `{ kPa: double }`                                 | 電磁直通ブレーキ（SAP）の目標圧力値。常用ブレーキは `0` から `sapMaxServicePressure` まで、非常ブレーキは `sapEbPressure` を指定します（`410` は説明用の例示にすぎません）。それ以外の値は、車両の機能に従って拒否されなければなりません（MUST）。 |
 | `SetReverser`   | `{ value: int }`                                  | レバーサー（逆転器）位置。`-1` = 後進、`0` = 中立、`1` = 前進。この範囲外の値を持つコマンドは拒否されなければなりません（MUST）。                                                                                                                                                                                                                                                                                                                                                                               |
 | `SetButton`     | `{ action: string, state: bool }`                 | 汎用ボタン操作。`action` は `VehicleAction`（§6.2）または `GameAction`（§6.3）の名前、あるいはカスタムアクション文字列です。カスタム／仕様外のアクションは検証なしのパススルーとして扱われ、`capabilities['input.button.<action>']` によって有効化されます。                                                                                                                                                                                                                                                    |
@@ -1030,17 +1033,17 @@ BVEアダプターは、出力時に `Section.CurrentSignalIndex` へ `+1` を�
 
 プロデューサーは、未知のコマンドを受信した場合は例外（または使用するプログラミング言語における最も近い同等の処理）をスローしなければなりません（MUST）。
 
-> **`SetNotch` の非常ブレーキセンチネル**：予約定数 `EB = -999`（`value <= -999` のすべての値）は、`relative` の指定にかかわらず非常ブレーキを要求します。
+> **`SetNotch` の非常ブレーキしきい値とセンチネル**：絶対指定のシングルハンドルコマンド（`relative` が `false`、デフォルト）では、`ebNotch` が非 `null` のとき車両の非常ブレーキ（EB）しきい値は `-(ebNotch + bHoldingBrakeNotches)` となります。その値以下の任意の値が非常ブレーキを選択します。`ebNotch` が `null` の場合、車両ごとのEBしきい値は定義されません。既存のセンチネル定数 `EB = -999`（`value <= -999` のすべての値）は、`relative: true` の場合を含め引き続き非常ブレーキを選択しますが、これは `ebNotch` を知らないコンシューマーや固定値を好むコンシューマーが利用できるフォールバック値にすぎません。このセンチネル値は非常ブレーキを要求する唯一の方法ではありません。
 >
 > **カスタム `SetButton` アクション**：`VehicleAction`（§6.2）および `GameAction`（§6.3）は、そのメンバー名がそのまま `action` 文字列にシリアライズされる仕様上の語彙です。この語彙に含まれないアクションは、同一の文字列フィールドを介してカスタムアクションとして扱われ、シミュレーター側は `capabilities['input.button.<action>']` で対応を宣言します。
 
 #### SetNotch のマッピング例
 
-`powerNotches = 5`、`brakeNotches = 7`、`bHoldingBrakeNotches = 1` のシングルハンドル式マスコン：
+`powerNotches = 5`、`brakeNotches = 7`、`bHoldingBrakeNotches = 1`、`ebNotch = 8` のシングルハンドル式マスコン（非常ブレーキしきい値 `-(ebNotch + bHoldingBrakeNotches) = -9`）：
 
 | `SetNotch.value` | 結果 |
 | ---------------- | ---- |
-| `-999` 以下 | 非常ブレーキ（`EB` センチネル） |
+| `-9` 以下（`-999` センチネルを含む） | 非常ブレーキ |
 | `-8` | B7 |
 | `-7` | B6 |
 | `-6` | B5 |
@@ -1225,9 +1228,9 @@ Rudolfはドキュメントのデータ構造を定義しますが、**トラン
       "masconBrakeType": "Notched",
       "powerNotches": 5,
       "pHoldingBrakeNotches": 0,
-      "brakeNotches": 8,
+      "brakeNotches": 7,
       "bHoldingBrakeNotches": 0,
-      "ebNotch": -8,
+      "ebNotch": 8,
       "cpStartPressure": 750,
       "cpStopPressure": 880,
       "cpGaugeMinPressure": 0,
